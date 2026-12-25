@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "performant-opening-hours/hours",
+	"title": "Opening Hours",
+	"category": "widgets",
+	"icon": "clock",
+	"description": "Your weekly hours, the open-now label and the closures coming up.",
+	"keywords": [ "hours", "open", "closed" ],
+	"textdomain": "performant-opening-hours",
+	"attributes": {
+		"showLabel": {
+			"type": "boolean",
+			"default": true
+		},
+		"showExceptions": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./editor.js"
+}

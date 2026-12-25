@@ -15,7 +15,9 @@ Performant Opening Hours is in development and not yet released.
 
 = How to show your hours =
 
-Add the shortcode `[performant_opening_hours]` to a page, a post or a text widget. It shows the “open now” label, the weekly hours and the closures and changed hours coming up in the next 60 days.
+In the block editor, add the **Opening Hours** block. It shows the “open now” label, the weekly hours and the closures and changed hours coming up in the next 60 days, and the editor previews it with your saved hours. Two toggles in the block's settings, **Open now label** and **Upcoming closures and changed hours**, turn those parts off. The block also works in a block theme's widget areas and templates.
+
+In the classic editor or a text widget, add the shortcode `[performant_opening_hours]` to a page, a post or a text widget. It shows the “open now” label, the weekly hours and the closures and changed hours coming up in the next 60 days.
 
 Two attributes turn parts off:
 
@@ -30,3 +32,4 @@ For example: `[performant_opening_hours label="no" exceptions="no"]` shows only 
 * In development.
 * The hours table: the seven days from the site's first day of the week, times in the site's time format, and the exceptions in the next 60 days with their notes.
 * The `[performant_opening_hours]` shortcode, with `label="no"` and `exceptions="no"` to hide the label or the upcoming exceptions. It works in text widgets.
+* The Opening Hours block (`performant-opening-hours/hours`), with toggles for the label and the upcoming exceptions and a preview in the editor. No style file and no front-end script.
