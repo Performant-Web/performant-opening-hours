@@ -250,7 +250,7 @@ final class Store {
 	 *
 	 * @return Exceptions
 	 */
-	private function stored_exceptions(): Exceptions {
+	public function stored_exceptions(): Exceptions {
 		$exceptions = Exceptions::from_array( get_option( 'perfhours_exceptions' ) );
 		if ( $exceptions instanceof Exceptions ) {
 			return $exceptions;

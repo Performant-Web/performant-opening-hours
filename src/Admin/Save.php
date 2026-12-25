@@ -22,12 +22,48 @@ final class Save {
 	 * The admin-post.php entry: answers with a redirect to the screen.
 	 */
 	public static function handle(): void {
+		self::require_capability();
+		check_admin_referer( 'perfhours_save' );
+
+		// Nonce checked just above.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$section = isset( $_POST['perfhours_section'] ) && is_string( $_POST['perfhours_section'] ) ? sanitize_key( wp_unslash( $_POST['perfhours_section'] ) ) : '';
+		$store   = new Store();
+		self::finish( 'exception' === $section ? self::add_exception( $store ) : self::process( $store ) );
+	}
+
+	/**
+	 * The admin-post.php entry for Remove: an exception already gone is a no-op.
+	 */
+	public static function remove(): void {
+		self::require_capability();
+		check_admin_referer( 'perfhours_remove_exception' );
+
+		// Nonce checked just above.
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$from = isset( $_POST['from'] ) && is_string( $_POST['from'] ) ? sanitize_text_field( wp_unslash( $_POST['from'] ) ) : '';
+		$to   = isset( $_POST['to'] ) && is_string( $_POST['to'] ) ? sanitize_text_field( wp_unslash( $_POST['to'] ) ) : '';
+		// phpcs:enable
+		$store = new Store();
+		$store->save_exceptions( $store->stored_exceptions()->remove( $from, $to ) );
+		self::finish( true );
+	}
+
+	/**
+	 * Refuse anyone who may not manage options.
+	 */
+	private static function require_capability(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You are not allowed to change these settings.', 'performant-opening-hours' ), '', array( 'response' => 403 ) );
 		}
-		check_admin_referer( 'perfhours_save' );
+	}
 
-		$result = self::process( new Store() );
+	/**
+	 * Redirect to the screen with the saved notice, or the signed error.
+	 *
+	 * @param true|WP_Error $result The outcome.
+	 */
+	private static function finish( bool|WP_Error $result ): void {
 		if ( $result instanceof WP_Error ) {
 			$message = $result->get_error_message();
 			$url     = add_query_arg(
@@ -45,6 +81,47 @@ final class Save {
 		if ( wp_safe_redirect( $url ) ) {
 			exit;
 		}
+	}
+
+	/**
+	 * Add the posted exception, or refuse it and change nothing.
+	 *
+	 * @param Store $store The settings store.
+	 * @return true|WP_Error
+	 */
+	private static function add_exception( Store $store ): bool|WP_Error {
+		// Nonce checked in handle().
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$posted = isset( $_POST['perfhours_exception'] ) && is_array( $_POST['perfhours_exception'] ) ? wp_unslash( $_POST['perfhours_exception'] ) : array();
+		// phpcs:enable
+
+		$text   = static fn( string $key ): string => is_string( $posted[ $key ] ?? null ) ? trim( $posted[ $key ] ) : '';
+		$from   = $text( 'from' );
+		$closed = ! empty( $posted['closed'] );
+		$ranges = array();
+		for ( $i = 0; ! $closed && $i < Week::MAX_RANGES; $i++ ) {
+			$range = $posted['ranges'][ $i ] ?? null;
+			$start = is_array( $range ) && is_string( $range['from'] ?? null ) ? trim( $range['from'] ) : '';
+			$end   = is_array( $range ) && is_string( $range['to'] ?? null ) ? trim( $range['to'] ) : '';
+			if ( '' !== $start || '' !== $end ) {
+				$ranges[] = array( $start, $end );
+			}
+		}
+
+		$result = $store->stored_exceptions()->add(
+			array(
+				'from'   => $from,
+				'to'     => '' === $text( 'to' ) ? $from : $text( 'to' ),
+				'closed' => $closed,
+				'ranges' => $ranges,
+				'note'   => $text( 'note' ),
+			)
+		);
+		if ( $result instanceof WP_Error ) {
+			return $result;
+		}
+		$store->save_exceptions( $result );
+		return true;
 	}
 
 	/**

@@ -25,4 +25,18 @@ test.describe( 'Settings → Opening Hours', () => {
 		await admin.visitAdminPage( SCREEN );
 		await expect( page.getByLabel( 'Monday, From, range 1' ) ).toHaveValue( '09:00' );
 	} );
+
+	test( 'adds a closed exception, lists it under Upcoming and removes it', async ( { admin, page } ) => {
+		await admin.visitAdminPage( SCREEN );
+		await page.getByLabel( 'From date' ).fill( '2099-12-25' );
+		await page.getByLabel( 'Closed' ).last().check();
+		await page.getByLabel( 'Note' ).fill( 'Christmas' );
+		await page.getByRole( 'button', { name: 'Add exception' } ).click();
+		await expect( page.getByText( 'Settings saved.' ) ).toBeVisible();
+		await expect( page.getByRole( 'heading', { name: 'Upcoming' } ) ).toBeVisible();
+		await expect( page.getByText( 'Christmas' ) ).toBeVisible();
+
+		await page.getByRole( 'button', { name: 'Remove' } ).click();
+		await expect( page.getByText( 'No exceptions yet.' ) ).toBeVisible();
+	} );
 } );

@@ -7,6 +7,8 @@
 
 namespace Performant\OpeningHours\Admin;
 
+use DateTimeZone;
+use Performant\OpeningHours\Model\Exceptions;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
 use WP_Locale;
@@ -53,7 +55,9 @@ final class Screen {
 		self::week_table( $week );
 		self::options_table( $store );
 		submit_button();
-		echo '</form></div>';
+		echo '</form>';
+		self::exceptions_section( $store );
+		echo '</div>';
 	}
 
 	/**
@@ -207,5 +211,79 @@ final class Screen {
 			checked( $on, true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			esc_html( $label )
 		);
+	}
+
+	/**
+	 * Exceptions: the add form, then Upcoming and Past.
+	 *
+	 * @param Store $store The settings store.
+	 */
+	private static function exceptions_section( Store $store ): void {
+		$today = (string) wp_date( 'Y-m-d' );
+		$all   = $store->stored_exceptions();
+
+		echo '<h2>' . esc_html__( 'Exceptions', 'performant-opening-hours' ) . '</h2>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="perfhours_save"><input type="hidden" name="perfhours_section" value="exception">';
+		wp_nonce_field( 'perfhours_save' );
+		echo '<p><label>' . esc_html__( 'From date', 'performant-opening-hours' ) . ' <input type="date" name="perfhours_exception[from]"></label> ';
+		echo '<label>' . esc_html__( 'To date', 'performant-opening-hours' ) . ' <input type="date" name="perfhours_exception[to]"></label> ';
+		echo '<label><input type="checkbox" name="perfhours_exception[closed]" value="1"> ' . esc_html__( 'Closed', 'performant-opening-hours' ) . '</label></p><p>';
+		for ( $i = 0; $i < Week::MAX_RANGES; $i++ ) {
+			foreach ( array( 'from', 'to' ) as $part ) {
+				$label = 'from' === $part ? __( 'From', 'performant-opening-hours' ) : __( 'To', 'performant-opening-hours' );
+				printf(
+					'<label>%1$s <input type="text" inputmode="numeric" maxlength="5" size="5" name="perfhours_exception[ranges][%2$d][%3$s]" aria-label="%4$s"></label> ',
+					esc_html( $label ),
+					(int) $i,
+					esc_attr( $part ),
+					/* translators: 1: From or To, 2: range number. */
+					esc_attr( sprintf( __( 'Exception, %1$s, range %2$d', 'performant-opening-hours' ), $label, $i + 1 ) )
+				);
+			}
+			echo '<br>';
+		}
+		echo '</p><p><label>' . esc_html__( 'Note', 'performant-opening-hours' ) . ' <input type="text" class="regular-text" maxlength="' . (int) Exceptions::MAX_NOTE . '" name="perfhours_exception[note]"></label></p>';
+		submit_button( __( 'Add exception', 'performant-opening-hours' ), 'secondary' );
+		echo '</form>';
+
+		if ( 0 === $all->count() ) {
+			echo '<p>' . esc_html__( 'No exceptions yet.', 'performant-opening-hours' ) . '</p>';
+			return;
+		}
+		self::exception_list( __( 'Upcoming', 'performant-opening-hours' ), $all->upcoming( $today ) );
+		self::exception_list( __( 'Past', 'performant-opening-hours' ), $all->past( $today ) );
+	}
+
+	/**
+	 * One list of exceptions, each with its Remove button; nothing when empty.
+	 *
+	 * @param string                           $title Heading.
+	 * @param array<int, array<string, mixed>> $items The exceptions.
+	 */
+	private static function exception_list( string $title, array $items ): void {
+		if ( array() === $items ) {
+			return;
+		}
+		echo '<h3>' . esc_html( $title ) . '</h3><ul>';
+		foreach ( $items as $item ) {
+			$format = (string) get_option( 'date_format' );
+			$dates  = (string) wp_date( $format, (int) strtotime( $item['from'] . ' 12:00:00 UTC' ), new DateTimeZone( 'UTC' ) );
+			if ( $item['to'] !== $item['from'] ) {
+				$dates .= ' – ' . wp_date( $format, (int) strtotime( $item['to'] . ' 12:00:00 UTC' ), new DateTimeZone( 'UTC' ) );
+			}
+			$what = $item['closed'] ? __( 'Closed', 'performant-opening-hours' ) : implode( ', ', array_map( static fn( array $r ): string => $r[0] . '–' . $r[1], $item['ranges'] ) );
+			echo '<li>' . esc_html( $dates . ': ' . $what );
+			if ( '' !== $item['note'] ) {
+				echo ' (' . esc_html( $item['note'] ) . ')';
+			}
+			echo ' <form method="post" style="display:inline" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			echo '<input type="hidden" name="action" value="perfhours_remove_exception">';
+			echo '<input type="hidden" name="from" value="' . esc_attr( $item['from'] ) . '"><input type="hidden" name="to" value="' . esc_attr( $item['to'] ) . '">';
+			wp_nonce_field( 'perfhours_remove_exception' );
+			submit_button( __( 'Remove', 'performant-opening-hours' ), 'small', '', false );
+			echo '</form></li>';
+		}
+		echo '</ul>';
 	}
 }
