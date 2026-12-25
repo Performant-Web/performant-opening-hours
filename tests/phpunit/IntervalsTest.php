@@ -39,7 +39,15 @@ class IntervalsTest extends WP_UnitTestCase {
 			$now = $this->ts( '2027-01-08 12:00', $zone ); // Friday.
 			$abs = $i->absolute( $now );
 
-			$this->assertSame( array( array( $this->ts( '2027-01-08 22:00', $zone ), $this->ts( '2027-01-09 02:00', $zone ) ) ), array_slice( $abs['intervals'], 0, 1 ), $zone );
+			// The 14-day window holds two Fridays, so the whole list is checked: a stray extra interval fails.
+			$this->assertSame(
+				array(
+					array( $this->ts( '2027-01-08 22:00', $zone ), $this->ts( '2027-01-09 02:00', $zone ) ),
+					array( $this->ts( '2027-01-15 22:00', $zone ), $this->ts( '2027-01-16 02:00', $zone ) ),
+				),
+				$abs['intervals'],
+				$zone
+			);
 			$this->assertTrue( $i->is_open_at( $this->ts( '2027-01-09 01:00', $zone ) ), $zone );
 			$this->assertFalse( $i->is_open_at( $this->ts( '2027-01-09 02:00', $zone ) ), $zone );
 		}
