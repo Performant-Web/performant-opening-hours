@@ -17,3 +17,4 @@ Performant Opening Hours is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* The hours table: the seven days from the site's first day of the week, times in the site's time format, and the exceptions in the next 60 days with their notes.
