@@ -8,6 +8,7 @@
 namespace Performant\OpeningHours\Admin;
 
 use DateTimeZone;
+use Performant\OpeningHours\Diagnostics;
 use Performant\OpeningHours\Model\Exceptions;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
@@ -57,6 +58,7 @@ final class Screen {
 		submit_button();
 		echo '</form>';
 		self::exceptions_section( $store );
+		Diagnostics::section();
 		echo '</div>';
 	}
 
