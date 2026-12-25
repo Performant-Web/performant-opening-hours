@@ -7,6 +7,7 @@
 
 namespace Performant\OpeningHours\Render;
 
+use Performant\OpeningHours\Assets\LabelScript;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Time\Intervals;
 
@@ -37,6 +38,8 @@ final class Label {
 		$intervals = new Intervals( $store->week(), $store->exceptions(), wp_timezone() );
 		$window    = $intervals->absolute( $now, self::DAYS );
 		$texts     = self::texts( $store );
+
+		LabelScript::enqueue();
 
 		return sprintf(
 			'<p class="perfhours-label" data-perfhours-intervals="%1$s" data-perfhours-until="%2$s" data-perfhours-text-open="%3$s" data-perfhours-text-closed="%4$s">%5$s</p>',
