@@ -30,6 +30,7 @@ final class Plugin {
 
 		add_action( 'init', array( Shortcode::class, 'register' ) );
 		add_action( 'init', array( Block::class, 'register' ) );
+		add_action( 'init', array( Assets\LabelScript::class, 'register' ) );
 
 		/**
 		 * Fires once the plugin has booted.
