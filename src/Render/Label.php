@@ -42,7 +42,7 @@ final class Label {
 		LabelScript::enqueue();
 
 		return sprintf(
-			'<p class="perfhours-label" data-perfhours-intervals="%1$s" data-perfhours-until="%2$s" data-perfhours-text-open="%3$s" data-perfhours-text-closed="%4$s">%5$s</p>',
+			'<p class="perfhours-label" aria-live="polite" data-perfhours-intervals="%1$s" data-perfhours-until="%2$s" data-perfhours-text-open="%3$s" data-perfhours-text-closed="%4$s">%5$s</p>',
 			esc_attr( (string) wp_json_encode( $window['intervals'], self::JSON_FLAGS ) ),
 			esc_attr( (string) $window['until'] ),
 			esc_attr( $texts['open'] ),

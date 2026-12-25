@@ -77,7 +77,7 @@ final class Screen {
 			echo '<div class="notice notice-success"><p>' . esc_html__( 'Settings saved.', 'performant-opening-hours' ) . '</p></div>';
 		}
 		if ( '' !== $error && hash_equals( wp_hash( $error ), $sig ) ) {
-			echo '<div class="notice notice-error"><p>' . esc_html( $error ) . '</p></div>';
+			echo '<div class="notice notice-error" role="alert"><p>' . esc_html( $error ) . '</p></div>';
 		}
 	}
 
@@ -143,7 +143,7 @@ final class Screen {
 	 * @param array<int, array<int, string>> $ranges Saved ranges.
 	 */
 	private static function day_row( string $key, string $name, array $ranges ): void {
-		echo '<tr><th scope="row">' . esc_html( $name ) . '</th><td>';
+		echo '<tr><th scope="row">' . esc_html( $name ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html( $name ) . '</legend>';
 		for ( $i = 0; $i < Week::MAX_RANGES; $i++ ) {
 			$base = sprintf( 'perfhours_week[%s][%d]', $key, $i );
 			foreach ( array(
@@ -164,12 +164,14 @@ final class Screen {
 			echo '<br>';
 		}
 		printf(
-			'<label><input type="checkbox" name="perfhours_week[%1$s][closed]" value="1"%2$s> %3$s</label>',
+			'<label><input type="checkbox" name="perfhours_week[%1$s][closed]" value="1"%2$s aria-label="%3$s"> %4$s</label>',
 			esc_attr( $key ),
 			checked( array() === $ranges, true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			/* translators: 1: day name, 2: the word Closed. */
+			esc_attr( sprintf( __( '%1$s, %2$s', 'performant-opening-hours' ), $name, __( 'Closed', 'performant-opening-hours' ) ) ),
 			esc_html__( 'Closed', 'performant-opening-hours' )
 		);
-		echo '</td></tr>';
+		echo '</fieldset></td></tr>';
 	}
 
 	/**
@@ -279,7 +281,7 @@ final class Screen {
 			if ( '' !== $item['note'] ) {
 				echo ' (' . esc_html( $item['note'] ) . ')';
 			}
-			echo ' <form method="post" style="display:inline" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			echo ' <form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			echo '<input type="hidden" name="action" value="perfhours_remove_exception">';
 			echo '<input type="hidden" name="from" value="' . esc_attr( $item['from'] ) . '"><input type="hidden" name="to" value="' . esc_attr( $item['to'] ) . '">';
 			wp_nonce_field( 'perfhours_remove_exception' );

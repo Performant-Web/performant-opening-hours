@@ -82,7 +82,8 @@ final class Table {
 				esc_html( self::ranges_text( $week->ranges( $key ), $zone ) )
 			);
 		}
-		return '<table class="perfhours-table"><tbody>' . $rows . '</tbody></table>';
+		$caption = '<caption class="screen-reader-text">' . esc_html__( 'Opening hours', 'performant-opening-hours' ) . '</caption>';
+		return '<table class="perfhours-table">' . $caption . '<tbody>' . $rows . '</tbody></table>';
 	}
 
 	/**
