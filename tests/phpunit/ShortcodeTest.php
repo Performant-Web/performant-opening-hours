@@ -7,6 +7,8 @@
 
 namespace Performant\OpeningHours\Tests;
 
+use DateTimeImmutable;
+use Performant\OpeningHours\Model\Exceptions;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
 use Performant\OpeningHours\Render\Table;
@@ -68,21 +70,54 @@ class ShortcodeTest extends WP_UnitTestCase {
 		$this->assertNotSame( do_shortcode( '[performant_opening_hours]' ), $expected );
 	}
 
-	public function test_exceptions_no_drops_the_list() {
-		$this->save_hours();
-		$expected = Table::render(
+	/**
+	 * Saves a closed exception 10 days from today, in the site's time zone, so it falls in the 60-day window.
+	 */
+	private function save_upcoming_exception(): void {
+		$date = ( new DateTimeImmutable( 'today', wp_timezone() ) )->modify( '+10 days' )->format( 'Y-m-d' );
+		$list = Exceptions::from_array(
 			array(
-				'label'      => true,
-				'exceptions' => false,
+				array(
+					'from'   => $date,
+					'closed' => true,
+					'note'   => 'Staff training',
+				),
 			)
 		);
-		$this->assertSame( $expected, do_shortcode( '[performant_opening_hours exceptions="no"]' ) );
+		$this->assertInstanceOf( Exceptions::class, $list );
+		( new Store() )->save_exceptions( $list );
+	}
+
+	public function test_exceptions_no_drops_the_list() {
+		$this->save_hours();
+		$this->save_upcoming_exception();
+
+		$default = do_shortcode( '[performant_opening_hours]' );
+		$this->assertStringContainsString( 'perfhours-exceptions', $default );
+		$this->assertStringContainsString( 'Staff training', $default );
+
+		$no_list = do_shortcode( '[performant_opening_hours exceptions="no"]' );
+		$this->assertStringNotContainsString( 'perfhours-exceptions', $no_list );
+		$this->assertStringNotContainsString( 'Staff training', $no_list );
+		$this->assertSame(
+			Table::render(
+				array(
+					'label'      => true,
+					'exceptions' => false,
+				)
+			),
+			$no_list
+		);
 	}
 
 	public function test_any_other_value_means_yes() {
 		$this->save_hours();
+		$this->save_upcoming_exception();
+
+		$default = do_shortcode( '[performant_opening_hours]' );
+		$this->assertStringContainsString( 'perfhours-exceptions', $default );
 		$this->assertSame(
-			do_shortcode( '[performant_opening_hours]' ),
+			$default,
 			do_shortcode( '[performant_opening_hours label="maybe" exceptions="off"]' )
 		);
 	}
