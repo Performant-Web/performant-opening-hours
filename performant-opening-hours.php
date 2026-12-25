@@ -34,5 +34,6 @@ if ( ! Performant\OpeningHours\Requirements::are_met( PHP_VERSION, get_bloginfo(
 
 require_once __DIR__ . '/src/Autoloader.php';
 Performant\OpeningHours\Autoloader::register( __DIR__ . '/src' );
+require_once __DIR__ . '/src/functions.php';
 
 add_action( 'plugins_loaded', array( Performant\OpeningHours\Plugin::class, 'boot' ) );
