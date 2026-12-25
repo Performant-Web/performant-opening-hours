@@ -52,14 +52,16 @@ class LifecycleTest extends WP_UnitTestCase {
 		$autoload = $wpdb->get_var( "SELECT autoload FROM {$wpdb->options} WHERE option_name = 'perfhours_db_version'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$this->assertContains( $autoload, array( 'off', 'no' ) );
 
-		$before = $wpdb->num_queries;
-		Lifecycle::maybe_upgrade();
-		$writes = 0;
-		foreach ( array_slice( $wpdb->queries ?? array(), $before ) as $q ) {
-			if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE)/i', $q[0] ) ) {
+		$writes  = 0;
+		$counter = static function ( $sql ) use ( &$writes ) {
+			if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE)/i', $sql ) ) {
 				++$writes;
 			}
-		}
+			return $sql;
+		};
+		add_filter( 'query', $counter );
+		Lifecycle::maybe_upgrade();
+		remove_filter( 'query', $counter );
 		$this->assertSame( 0, $writes );
 	}
 
