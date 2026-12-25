@@ -272,7 +272,7 @@ Install creates nothing but options when the owner first saves; the screen works
 ## 15. Open questions
 
 1. **JSON-LD node.** When "Print structured data" is on and no other source has taken over, which minimum node does Google accept without an address: a `LocalBusiness` with the site name, URL and `openingHoursSpecification`, or the specification alone attached to the organisation another plugin prints? The developer reads Google's current LocalBusiness requirements and the Schema Markup spec when it exists, and writes the answer here before F5 is built.
-2. **Editor preview.** Whether `ServerSideRender` is acceptable for the block's editor preview at WordPress 6.8 or a small static preview is better; the developer decides, and F3's last two criteria hold either way.
+2. **Editor preview.** Decided (#14): `ServerSideRender`. It shows exactly what the page prints, through core's block-renderer route (`edit_posts`), with no second copy of the markup in JavaScript; the block has no style file, so a static preview would gain nothing.
 3. **Where the JSON-LD prints** (head or footer) when the block is in the middle of the page: the developer decides; both are valid.
 
 ## 16. Sources
