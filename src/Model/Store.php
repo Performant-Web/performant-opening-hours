@@ -142,6 +142,32 @@ final class Store {
 	 * @return true|WP_Error
 	 */
 	public function save_texts( array $texts ): bool|WP_Error {
+		$clean = $this->clean_texts( $texts );
+		if ( $clean instanceof WP_Error ) {
+			return $clean;
+		}
+		$this->write( 'perfhours_texts', $clean );
+		return true;
+	}
+
+	/**
+	 * Check the label texts without saving them.
+	 *
+	 * @param array<string, mixed> $texts Keys neutral, open, closed.
+	 * @return true|WP_Error
+	 */
+	public function check_texts( array $texts ): bool|WP_Error {
+		$clean = $this->clean_texts( $texts );
+		return $clean instanceof WP_Error ? $clean : true;
+	}
+
+	/**
+	 * Sanitise the texts, filling defaults, or refuse one that is too long.
+	 *
+	 * @param array<string, mixed> $texts Keys neutral, open, closed.
+	 * @return array<string, string>|WP_Error
+	 */
+	private function clean_texts( array $texts ): array|WP_Error {
 		$clean = array();
 		foreach ( self::TEXT_KEYS as $key ) {
 			$value = isset( $texts[ $key ] ) && is_string( $texts[ $key ] ) ? sanitize_text_field( $texts[ $key ] ) : '';
@@ -151,8 +177,7 @@ final class Store {
 			}
 			$clean[ $key ] = '' === $value ? self::default_texts()[ $key ] : $value;
 		}
-		$this->write( 'perfhours_texts', $clean );
-		return true;
+		return $clean;
 	}
 
 	/**
