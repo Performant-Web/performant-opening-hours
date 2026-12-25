@@ -1,0 +1,211 @@
+<?php
+/**
+ * The settings screen (SPEC F1, §9 component 13).
+ *
+ * @package Performant\OpeningHours
+ */
+
+namespace Performant\OpeningHours\Admin;
+
+use Performant\OpeningHours\Model\Store;
+use Performant\OpeningHours\Model\Week;
+use WP_Locale;
+
+/**
+ * Settings → Opening Hours: the week, the time-zone line, the texts and the two ticks. No script, no style.
+ */
+final class Screen {
+
+	public const SLUG = 'performant-opening-hours';
+
+	/**
+	 * Add the one submenu, under Settings.
+	 */
+	public static function register(): void {
+		add_options_page(
+			__( 'Opening Hours', 'performant-opening-hours' ),
+			__( 'Opening Hours', 'performant-opening-hours' ),
+			'manage_options',
+			self::SLUG,
+			array( self::class, 'render' )
+		);
+	}
+
+	/**
+	 * Print the screen.
+	 */
+	public static function render(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'performant-opening-hours' ), '', array( 'response' => 403 ) );
+		}
+		$store = new Store();
+		$week  = $store->stored_week();
+
+		echo '<div class="wrap"><h1>' . esc_html__( 'Opening Hours', 'performant-opening-hours' ) . '</h1>';
+		self::notices();
+		self::time_zone_lines();
+		if ( $week->is_all_closed() ) {
+			echo '<p>' . esc_html__( 'Every day is closed, so nothing shows on your site yet.', 'performant-opening-hours' ) . '</p>';
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="perfhours_save">';
+		wp_nonce_field( 'perfhours_save' );
+		self::week_table( $week );
+		self::options_table( $store );
+		submit_button();
+		echo '</form></div>';
+	}
+
+	/**
+	 * The saved and error notices, on this screen only.
+	 */
+	private static function notices(): void {
+		// Read-only display of a redirect's flags; the error is trusted only with its signature.
+		// The error is compared with its signature as sent, so it is not sanitised first; it is escaped on output.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$notice = isset( $_GET['perfhours_notice'] ) ? sanitize_key( wp_unslash( $_GET['perfhours_notice'] ) ) : '';
+		$error  = isset( $_GET['perfhours_error'] ) && is_string( $_GET['perfhours_error'] ) ? wp_unslash( $_GET['perfhours_error'] ) : '';
+		$sig    = isset( $_GET['perfhours_sig'] ) && is_string( $_GET['perfhours_sig'] ) ? sanitize_text_field( wp_unslash( $_GET['perfhours_sig'] ) ) : '';
+		// phpcs:enable
+		if ( 'saved' === $notice ) {
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'Settings saved.', 'performant-opening-hours' ) . '</p></div>';
+		}
+		if ( '' !== $error && hash_equals( wp_hash( $error ), $sig ) ) {
+			echo '<div class="notice notice-error"><p>' . esc_html( $error ) . '</p></div>';
+		}
+	}
+
+	/**
+	 * The time zone and the time now, and a note when the site uses a UTC offset.
+	 */
+	private static function time_zone_lines(): void {
+		$zone = (string) get_option( 'timezone_string' );
+		if ( '' === $zone ) {
+			$offset = (float) get_option( 'gmt_offset', 0 );
+			$zone   = sprintf( 'UTC%s%s', $offset < 0 ? '-' : '+', self::format_offset( abs( $offset ) ) );
+		}
+		$link = '<a href="' . esc_url( admin_url( 'options-general.php#timezone_string' ) ) . '">' . esc_html__( 'Change the time zone', 'performant-opening-hours' ) . '</a>';
+		printf(
+			/* translators: 1: time zone name, 2: the time now. */
+			'<p>' . esc_html__( 'Times are in your site\'s time zone, %1$s. It is now %2$s.', 'performant-opening-hours' ) . ' %3$s</p>',
+			'<strong>' . esc_html( $zone ) . '</strong>',
+			'<strong>' . esc_html( (string) wp_date( (string) get_option( 'time_format' ) ) ) . '</strong>',
+			$link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+		);
+		if ( '' === (string) get_option( 'timezone_string' ) ) {
+			/* translators: %s: the UTC offset, such as UTC+5:30. */
+			echo '<p>' . esc_html( sprintf( __( 'Your site uses a UTC offset (%s). Choose a city instead so daylight saving changes are followed.', 'performant-opening-hours' ), $zone ) ) . '</p>';
+		}
+	}
+
+	/**
+	 * Hours and minutes of an offset, 5.5 → 5:30.
+	 *
+	 * @param float $offset Hours, not negative.
+	 * @return string
+	 */
+	private static function format_offset( float $offset ): string {
+		$minutes = (int) round( $offset * 60 );
+		return sprintf( '%d:%02d', intdiv( $minutes, 60 ), $minutes % 60 );
+	}
+
+	/**
+	 * Seven rows in the site's week order.
+	 *
+	 * @param Week $week The saved week.
+	 */
+	private static function week_table( Week $week ): void {
+		global $wp_locale;
+
+		$start = absint( get_option( 'start_of_week', 1 ) );
+		echo '<table class="form-table" role="presentation"><tbody>';
+		for ( $i = 0; $i < 7; $i++ ) {
+			// WordPress counts weekdays from Sunday, 0; Week::DAYS starts at Monday.
+			$weekday = ( $start + $i ) % 7;
+			$key     = Week::DAYS[ ( $weekday + 6 ) % 7 ];
+			$name    = $wp_locale instanceof WP_Locale ? $wp_locale->get_weekday( $weekday ) : $key;
+			self::day_row( $key, $name, $week->ranges( $key ) );
+		}
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * One day: three From/To pairs and the Closed box.
+	 *
+	 * @param string                         $key    Day key.
+	 * @param string                         $name   Day name.
+	 * @param array<int, array<int, string>> $ranges Saved ranges.
+	 */
+	private static function day_row( string $key, string $name, array $ranges ): void {
+		echo '<tr><th scope="row">' . esc_html( $name ) . '</th><td>';
+		for ( $i = 0; $i < Week::MAX_RANGES; $i++ ) {
+			$base = sprintf( 'perfhours_week[%s][%d]', $key, $i );
+			foreach ( array(
+				'from' => __( 'From', 'performant-opening-hours' ),
+				'to'   => __( 'To', 'performant-opening-hours' ),
+			) as $part => $label ) {
+				printf(
+					'<label>%1$s <input type="text" inputmode="numeric" maxlength="5" size="5" placeholder="%2$s" name="%3$s[%4$s]" value="%5$s" aria-label="%6$s"></label> ',
+					esc_html( $label ),
+					'from' === $part ? '09:00' : '17:00',
+					esc_attr( $base ),
+					esc_attr( $part ),
+					esc_attr( $ranges[ $i ][ 'from' === $part ? 0 : 1 ] ?? '' ),
+					/* translators: 1: day name, 2: From or To, 3: range number. */
+					esc_attr( sprintf( __( '%1$s, %2$s, range %3$d', 'performant-opening-hours' ), $name, $label, $i + 1 ) )
+				);
+			}
+			echo '<br>';
+		}
+		printf(
+			'<label><input type="checkbox" name="perfhours_week[%1$s][closed]" value="1"%2$s> %3$s</label>',
+			esc_attr( $key ),
+			checked( array() === $ranges, true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			esc_html__( 'Closed', 'performant-opening-hours' )
+		);
+		echo '</td></tr>';
+	}
+
+	/**
+	 * The three texts and the two ticks.
+	 *
+	 * @param Store $store The settings store.
+	 */
+	private static function options_table( Store $store ): void {
+		$texts  = $store->texts();
+		$fields = array(
+			'neutral' => __( 'Before the page knows', 'performant-opening-hours' ),
+			'open'    => __( 'When open', 'performant-opening-hours' ),
+			'closed'  => __( 'When closed', 'performant-opening-hours' ),
+		);
+		echo '<table class="form-table" role="presentation"><tbody>';
+		foreach ( $fields as $key => $label ) {
+			printf(
+				'<tr><th scope="row"><label for="perfhours_text_%1$s">%2$s</label></th><td><input type="text" class="regular-text" id="perfhours_text_%1$s" name="perfhours_texts[%1$s]" value="%3$s" maxlength="%4$d"></td></tr>',
+				esc_attr( $key ),
+				esc_html( $label ),
+				esc_attr( $texts[ $key ] ),
+				(int) Store::MAX_TEXT
+			);
+		}
+		self::tick_row( 'perfhours_schema', __( 'Print structured data on pages that show your hours', 'performant-opening-hours' ), $store->schema_on() );
+		self::tick_row( 'perfhours_keep_data', __( 'Keep the hours and settings when the plugin is deleted', 'performant-opening-hours' ), $store->keep_data() );
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * One checkbox row.
+	 *
+	 * @param string $name  Field name.
+	 * @param string $label Label.
+	 * @param bool   $on    Whether ticked.
+	 */
+	private static function tick_row( string $name, string $label, bool $on ): void {
+		printf(
+			'<tr><th scope="row"></th><td><label><input type="checkbox" name="%1$s" value="1"%2$s> %3$s</label></td></tr>',
+			esc_attr( $name ),
+			checked( $on, true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			esc_html( $label )
+		);
+	}
+}

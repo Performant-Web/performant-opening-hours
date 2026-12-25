@@ -2,10 +2,10 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import type { Admin, Editor, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 import { submitLoginForm } from './login';
 
-// The org pain suite's main flow (QUALITY §3): log in and edit a page in the block editor. The PR that
-// adds the plugin's screen sets OUR_SCREEN to its path (Settings → Opening Hours, §9), and the flow opens it too.
+// The org pain suite's main flow (QUALITY §3): log in and edit a page in the block editor. The flow opens
+// the plugin's screen too (Settings → Opening Hours, §9).
 export const PLUGIN = 'performant-opening-hours/performant-opening-hours';
-export const OUR_SCREEN: string | null = null;
+export const OUR_SCREEN: string | null = 'options-general.php?page=performant-opening-hours';
 
 type Fixtures = { browser: Browser; page: Page; admin: Admin; editor: Editor; requestUtils: RequestUtils };
 

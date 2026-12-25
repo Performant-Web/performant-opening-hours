@@ -34,3 +34,4 @@ For example: `[performant_opening_hours label="no" exceptions="no"]` shows only 
 * The `[performant_opening_hours]` shortcode, with `label="no"` and `exceptions="no"` to hide the label or the upcoming exceptions. It works in text widgets.
 * The Opening Hours block (`performant-opening-hours/hours`), with toggles for the label and the upcoming exceptions and a preview in the editor. No style file.
 * The open-now label: a small deferred script (under 1 KB gzipped, no dependencies) compares the visitor's clock with the hours on the page, so the label stays right behind a page cache, and hides exceptions that have passed. It loads only on pages that show a label; without JavaScript the label keeps its neutral text.
+* Settings → Opening Hours: the week (up to three ranges a day, or Closed), the time zone and the time now, the three label texts, and the structured-data and keep-data ticks. It works without JavaScript.
