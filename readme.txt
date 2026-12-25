@@ -13,8 +13,20 @@ Weekly hours, holiday closures and an “open now” label that stays right behi
 
 Performant Opening Hours is in development and not yet released.
 
+= How to show your hours =
+
+Add the shortcode `[performant_opening_hours]` to a page, a post or a text widget. It shows the “open now” label, the weekly hours and the closures and changed hours coming up in the next 60 days.
+
+Two attributes turn parts off:
+
+* `label="no"` hides the “open now” label.
+* `exceptions="no"` hides the upcoming closures and changed hours.
+
+For example: `[performant_opening_hours label="no" exceptions="no"]` shows only the weekly hours. Any other value keeps the part. Until you enter hours, the shortcode shows nothing.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
 * The hours table: the seven days from the site's first day of the week, times in the site's time format, and the exceptions in the next 60 days with their notes.
+* The `[performant_opening_hours]` shortcode, with `label="no"` and `exceptions="no"` to hide the label or the upcoming exceptions. It works in text widgets.
