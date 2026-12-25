@@ -32,6 +32,7 @@ final class Plugin {
 		add_action( 'init', array( Block::class, 'register' ) );
 		add_action( 'init', array( Assets\LabelScript::class, 'register' ) );
 
+		add_action( 'admin_menu', array( Admin\Screen::class, 'register' ) );
 		add_action( 'admin_post_perfhours_save', array( Admin\Save::class, 'handle' ) );
 
 		/**

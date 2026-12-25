@@ -236,11 +236,11 @@ final class Store {
 	}
 
 	/**
-	 * The saved week, or closed when absent or invalid.
+	 * The saved week (not the filter's), or closed when absent or invalid.
 	 *
 	 * @return Week
 	 */
-	private function stored_week(): Week {
+	public function stored_week(): Week {
 		$week = Week::from_array( get_option( 'perfhours_week' ) );
 		return $week instanceof Week ? $week : Week::closed();
 	}
