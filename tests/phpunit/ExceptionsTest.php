@@ -126,9 +126,10 @@ class ExceptionsTest extends WP_UnitTestCase {
 		$this->assertWPError( Exceptions::from_array( array( $long ) ) );
 
 		$tagged         = $this->closed( '2027-01-05' );
-		$tagged['note'] = 'Closed <script>alert(1)</script>today';
+		$tagged['note'] = 'Closed <script>alert(1)</script> today';
 		$set            = $this->ok( Exceptions::from_array( array( $tagged ) ) );
-		$this->assertStringNotContainsString( '<script', $set->to_array()[0]['note'] );
+		// What sanitize_text_field() stores: the script element and its text are removed.
+		$this->assertSame( 'Closed today', $set->to_array()[0]['note'] );
 
 		$edge         = $this->closed( '2027-01-05' );
 		$edge['note'] = str_repeat( 'é', 120 );
