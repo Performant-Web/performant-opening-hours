@@ -232,4 +232,36 @@ class AccessibilityTest extends WP_UnitTestCase {
 		$this->assertSame( $this->count_structure( $ltr_html ), $this->count_structure( $rtl_html ) );
 		$this->assertSame( 7, $this->xpath( $rtl_html )->query( '//fieldset' )->length );
 	}
+
+	public function test_right_to_left_renders_the_table_with_exceptions_in_the_same_structure(): void {
+		global $wp_locale;
+		$ltr_html = Table::render( array() );
+		$this->assertSame( 1, $this->xpath( $ltr_html )->query( '//table' )->length );
+
+		$wp_locale->text_direction = 'rtl';
+
+		$rtl_html  = Table::render( array() );
+		$structure = '//table | //caption | //tr | //th | //td | //li';
+		$this->assertSame(
+			$this->xpath( $ltr_html )->query( $structure )->length,
+			$this->xpath( $rtl_html )->query( $structure )->length
+		);
+		$this->assertStringContainsString( 'Holiday', $rtl_html );
+	}
+
+	public function test_remove_form_has_the_class_and_no_inline_style(): void {
+		$xpath = $this->xpath( $this->screen_html() );
+		$this->assertGreaterThan( 0, $xpath->query( '//form[contains(@class, "perfhours-remove")]' )->length );
+		$this->assertSame( 0, $xpath->query( '//*[@style]' )->length );
+	}
+
+	public function test_admin_stylesheet_is_enqueued_on_our_screen_only(): void {
+		wp_dequeue_style( 'perfhours-admin' );
+		Screen::enqueue_styles( 'index.php' );
+		$this->assertFalse( wp_style_is( 'perfhours-admin', 'enqueued' ) );
+
+		Screen::enqueue_styles( 'settings_page_performant-opening-hours' );
+		$this->assertTrue( wp_style_is( 'perfhours-admin', 'enqueued' ) );
+		$this->assertFileExists( PERFHOURS_DIR . '/assets/admin.css' );
+	}
 }
