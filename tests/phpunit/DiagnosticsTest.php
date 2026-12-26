@@ -98,7 +98,8 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	public function test_debug_information_has_the_section(): void {
-		Diagnostics::register();
+		// Boot registers the hook; the test must not add it, or a missing boot call would pass.
+		$this->assertNotFalse( has_filter( 'debug_information', array( Diagnostics::class, 'add_section' ) ) );
 		$info = apply_filters( 'debug_information', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's Site Health hook.
 
 		$this->assertArrayHasKey( 'performant-opening-hours', $info );
