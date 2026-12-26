@@ -119,6 +119,16 @@ class AdminSaveTest extends WP_UnitTestCase {
 		$this->assertFalse( $this->week_option() );
 	}
 
+	public function test_bad_second_to_names_the_field_and_range(): void {
+		$query = $this->submit( array( 'perfhours_week' => array( 'mon' => array( $this->range( '09:00', '12:00' ), $this->range( '13:00', '24:30' ) ) ) ) );
+		$this->assertStringStartsWith( 'Monday, To, range 2: the To time must be HH:MM', $query['perfhours_error'] );
+	}
+
+	public function test_range_number_is_the_screen_position_when_range_one_is_empty(): void {
+		$query = $this->submit( array( 'perfhours_week' => array( 'mon' => array( $this->range( '', '' ), $this->range( '13:00', '24:30' ) ) ) ) );
+		$this->assertStringStartsWith( 'Monday, To, range 2: ', $query['perfhours_error'] );
+	}
+
 	public function test_closed_day_saves_no_ranges(): void {
 		$this->submit(
 			array(

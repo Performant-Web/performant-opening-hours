@@ -176,7 +176,7 @@ final class Save {
 				$from  = is_array( $range ) && is_string( $range['from'] ?? null ) ? trim( $range['from'] ) : '';
 				$to    = is_array( $range ) && is_string( $range['to'] ?? null ) ? trim( $range['to'] ) : '';
 				if ( '' !== $from || '' !== $to ) {
-					$week[ $day ][] = array( $from, $to );
+					$week[ $day ][ $i ] = array( $from, $to );
 				}
 			}
 		}

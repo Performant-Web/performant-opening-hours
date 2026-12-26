@@ -68,7 +68,7 @@ final class Week {
 				return new WP_Error( 'perfhours_week_invalid', sprintf( __( 'Unknown day "%s". Use mon, tue, wed, thu, fri, sat or sun.', 'performant-opening-hours' ), (string) $day ) );
 			}
 
-			$checked = self::validate_ranges( $ranges, self::day_label( $day ) );
+			$checked = self::validate_ranges( $ranges, self::day_label( $day ), true );
 			if ( $checked instanceof WP_Error ) {
 				return $checked;
 			}
@@ -111,9 +111,10 @@ final class Week {
 	 *
 	 * @param mixed  $ranges The ranges as a list of [ From, To ].
 	 * @param string $label  The day's name, used in every refusal.
-	 * @return array<int, array<int, string>>|WP_Error Normalised ranges, or a refusal naming the day.
+	 * @param bool   $name_fields Whether a refusal about one From or To starts with that field's label (the weekly screen).
+	 * @return array<int, array<int, string>>|WP_Error Normalised ranges, or a refusal naming the day or the field.
 	 */
-	public static function validate_ranges( mixed $ranges, string $label ): array|WP_Error {
+	public static function validate_ranges( mixed $ranges, string $label, bool $name_fields = false ): array|WP_Error {
 		if ( ! is_array( $ranges ) ) {
 			return self::refuse( $label, __( 'the ranges must be a list.', 'performant-opening-hours' ) );
 		}
@@ -122,10 +123,13 @@ final class Week {
 			return self::refuse( $label, sprintf( __( 'at most %d ranges a day.', 'performant-opening-hours' ), self::MAX_RANGES ) );
 		}
 
-		$checked = array();
-		$taken   = array();
-		foreach ( array_values( $ranges ) as $range ) {
-			$pair = self::validate_range( $range, $label );
+		$checked  = array();
+		$taken    = array();
+		$position = 0;
+		foreach ( $ranges as $key => $range ) {
+			// The posted position (key) is the number on screen; a plain list counts from 1.
+			$number = is_int( $key ) && $name_fields ? $key + 1 : ++$position;
+			$pair   = self::validate_range( $range, $label, $name_fields ? $number : null );
 			if ( $pair instanceof WP_Error ) {
 				return $pair;
 			}
@@ -147,24 +151,40 @@ final class Week {
 	}
 
 	/**
+	 * The name of one From or To field, for its aria-label and for refusals about it.
+	 *
+	 * @param string $day_name The day's name.
+	 * @param string $part     The word From or To, translated.
+	 * @param int    $number   The range's position on the screen, 1 to 3.
+	 * @return string
+	 */
+	public static function field_label( string $day_name, string $part, int $number ): string {
+		/* translators: 1: day name, 2: From or To, 3: range number. */
+		return sprintf( __( '%1$s, %2$s, range %3$d', 'performant-opening-hours' ), $day_name, $part, $number );
+	}
+
+	/**
 	 * Checks one [ From, To ] pair: HH:MM, 24:00 only as a To, and no 00:00–00:00.
 	 *
-	 * @param mixed  $range The pair.
-	 * @param string $label The day's name.
+	 * @param mixed    $range  The pair.
+	 * @param string   $label  The day's name.
+	 * @param int|null $number The range's number on the screen, or null to name only the day.
 	 * @return array<int, string>|WP_Error
 	 */
-	private static function validate_range( mixed $range, string $label ): array|WP_Error {
+	private static function validate_range( mixed $range, string $label, ?int $number = null ): array|WP_Error {
 		if ( ! is_array( $range ) || count( $range ) !== 2 ) {
 			return self::refuse( $label, __( 'each range needs a From and a To.', 'performant-opening-hours' ) );
 		}
 
-		$from = $range[0] ?? null;
-		$to   = $range[1] ?? null;
+		$from       = $range[0] ?? null;
+		$to         = $range[1] ?? null;
+		$from_label = null === $number ? $label : self::field_label( $label, __( 'From', 'performant-opening-hours' ), $number );
+		$to_label   = null === $number ? $label : self::field_label( $label, __( 'To', 'performant-opening-hours' ), $number );
 		if ( ! self::is_time( $from, false ) ) {
-			return self::refuse( $label, __( 'the From time must be HH:MM, such as 09:00.', 'performant-opening-hours' ) );
+			return self::refuse( $from_label, __( 'the From time must be HH:MM, such as 09:00.', 'performant-opening-hours' ) );
 		}
 		if ( ! self::is_time( $to, true ) ) {
-			return self::refuse( $label, __( 'the To time must be HH:MM, such as 17:00, or 24:00.', 'performant-opening-hours' ) );
+			return self::refuse( $to_label, __( 'the To time must be HH:MM, such as 17:00, or 24:00.', 'performant-opening-hours' ) );
 		}
 		if ( '00:00' === $from && '00:00' === $to ) {
 			return self::refuse( $label, __( 'Use 00:00 to 24:00 for a full day.', 'performant-opening-hours' ) );

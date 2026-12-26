@@ -35,6 +35,18 @@ final class Screen {
 	}
 
 	/**
+	 * Load the admin stylesheet on our screen only.
+	 *
+	 * @param string $hook_suffix The admin page's hook suffix.
+	 */
+	public static function enqueue_styles( string $hook_suffix ): void {
+		if ( 'settings_page_' . self::SLUG !== $hook_suffix ) {
+			return;
+		}
+		wp_enqueue_style( 'perfhours-admin', plugins_url( 'assets/admin.css', PERFHOURS_FILE ), array(), PERFHOURS_VERSION );
+	}
+
+	/**
 	 * Print the screen.
 	 */
 	public static function render(): void {
@@ -157,8 +169,7 @@ final class Screen {
 					esc_attr( $base ),
 					esc_attr( $part ),
 					esc_attr( $ranges[ $i ][ 'from' === $part ? 0 : 1 ] ?? '' ),
-					/* translators: 1: day name, 2: From or To, 3: range number. */
-					esc_attr( sprintf( __( '%1$s, %2$s, range %3$d', 'performant-opening-hours' ), $name, $label, $i + 1 ) )
+					esc_attr( Week::field_label( $name, $label, $i + 1 ) )
 				);
 			}
 			echo '<br>';
@@ -308,7 +319,7 @@ final class Screen {
 			if ( '' !== $item['note'] ) {
 				echo ' (' . esc_html( $item['note'] ) . ')';
 			}
-			echo ' <form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			echo ' <form class="perfhours-remove" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			echo '<input type="hidden" name="action" value="perfhours_remove_exception">';
 			echo '<input type="hidden" name="from" value="' . esc_attr( $item['from'] ) . '"><input type="hidden" name="to" value="' . esc_attr( $item['to'] ) . '">';
 			wp_nonce_field( 'perfhours_remove_exception' );
