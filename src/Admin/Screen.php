@@ -22,10 +22,17 @@ final class Screen {
 	public const SLUG = 'performant-opening-hours';
 
 	/**
+	 * The hook suffix WordPress returned for our page, so the stylesheet check matches WordPress's own name for it.
+	 *
+	 * @var string
+	 */
+	private static string $hook_suffix = '';
+
+	/**
 	 * Add the one submenu, under Settings.
 	 */
 	public static function register(): void {
-		add_options_page(
+		self::$hook_suffix = (string) add_options_page(
 			__( 'Opening Hours', 'performant-opening-hours' ),
 			__( 'Opening Hours', 'performant-opening-hours' ),
 			'manage_options',
@@ -40,10 +47,17 @@ final class Screen {
 	 * @param string $hook_suffix The admin page's hook suffix.
 	 */
 	public static function enqueue_styles( string $hook_suffix ): void {
-		if ( 'settings_page_' . self::SLUG !== $hook_suffix ) {
+		if ( '' === self::$hook_suffix || self::$hook_suffix !== $hook_suffix ) {
 			return;
 		}
 		wp_enqueue_style( 'perfhours-admin', plugins_url( 'assets/admin.css', PERFHOURS_FILE ), array(), PERFHOURS_VERSION );
+	}
+
+	/**
+	 * The hook suffix of our page, as WordPress gave it when the submenu was added.
+	 */
+	public static function hook_suffix(): string {
+		return self::$hook_suffix;
 	}
 
 	/**
