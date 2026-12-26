@@ -24,6 +24,13 @@ class AdminExceptionsTest extends WP_UnitTestCase {
 	 */
 	private string $location = '';
 
+	/**
+	 * The HTTP status wp_die() was called with; 0 when it was not given.
+	 *
+	 * @var int
+	 */
+	private int $status = 0;
+
 	public function set_up(): void {
 		parent::set_up();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -234,35 +241,83 @@ class AdminExceptionsTest extends WP_UnitTestCase {
 		$this->assertSame( 'saved', $query['perfhours_notice'] );
 	}
 
-	public function test_subscriber_changes_nothing(): void {
+	/**
+	 * Run a refused call; it must wp_die with 403 and the stored exceptions must stay as they were.
+	 *
+	 * @param callable          $call     The refused call.
+	 * @param array<int, array> $expected The exceptions option before the call.
+	 */
+	private function assert_refused( callable $call, array $expected ): void {
+		$this->status = 0;
+		add_filter(
+			'wp_die_handler',
+			function () {
+				return function ( $message, $title = '', $args = array() ) {
+					$this->status = (int) ( $args['response'] ?? 0 );
+					throw new \RuntimeException( is_string( $message ) ? $message : 'died' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+				};
+			}
+		);
+		try {
+			$call();
+			$this->fail( 'The handler did not refuse.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertNotSame( '', $e->getMessage() );
+		}
+		$this->assertSame( 403, $this->status, 'A refused call must answer 403.' );
+		$this->assertSame( $expected, $this->stored() );
+	}
+
+	/**
+	 * One stored exception, for the Remove refusals to leave alone.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function seed_one(): array {
+		$item = array(
+			'from'   => '2099-03-01',
+			'to'     => '2099-03-01',
+			'closed' => true,
+			'ranges' => array(),
+			'note'   => '',
+		);
+		update_option( 'perfhours_exceptions', array( $item ) );
+		return $item;
+	}
+
+	public function test_subscriber_add_is_refused_and_changes_nothing(): void {
 		update_option( 'perfhours_exceptions', array() );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
-		$this->expectException( \WPDieException::class );
-		$this->add(
-			array(
-				'from'   => '2027-03-01',
-				'closed' => '1',
-			)
+		$this->assert_refused(
+			fn() => $this->add(
+				array(
+					'from'   => '2027-03-01',
+					'closed' => '1',
+				)
+			),
+			array()
 		);
 	}
 
-	public function test_subscriber_cannot_remove(): void {
+	public function test_subscriber_remove_is_refused_and_changes_nothing(): void {
+		$item = $this->seed_one();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
-		$this->expectException( \WPDieException::class );
-		$this->post(
-			'perfhours_remove_exception',
-			array(
-				'from' => '2099-03-01',
-				'to'   => '2099-03-01',
-			)
+		$this->assert_refused(
+			fn() => $this->post(
+				'perfhours_remove_exception',
+				array(
+					'from' => '2099-03-01',
+					'to'   => '2099-03-01',
+				)
+			),
+			array( $item )
 		);
 	}
 
-	public function test_wrong_nonce_changes_nothing(): void {
-		add_filter( 'wp_die_handler', fn() => fn( $m ) => throw new \WPDieException( esc_html( (string) $m ) ) );
-		$this->expectException( \WPDieException::class );
-		try {
-			$this->post(
+	public function test_wrong_nonce_add_is_refused_and_changes_nothing(): void {
+		update_option( 'perfhours_exceptions', array() );
+		$this->assert_refused(
+			fn() => $this->post(
 				'perfhours_save',
 				array(
 					'perfhours_section'   => 'exception',
@@ -272,34 +327,24 @@ class AdminExceptionsTest extends WP_UnitTestCase {
 					),
 				),
 				'other'
-			);
-		} finally {
-			$this->assertSame( array(), $this->stored() );
-		}
+			),
+			array()
+		);
 	}
 
-	public function test_wrong_nonce_on_remove_changes_nothing(): void {
-		$item = array(
-			'from'   => '2099-03-01',
-			'to'     => '2099-03-01',
-			'closed' => true,
-			'ranges' => array(),
-			'note'   => '',
-		);
-		update_option( 'perfhours_exceptions', array( $item ) );
-		$this->expectException( \WPDieException::class );
-		try {
-			$this->post(
+	public function test_wrong_nonce_remove_is_refused_and_changes_nothing(): void {
+		$item = $this->seed_one();
+		$this->assert_refused(
+			fn() => $this->post(
 				'perfhours_remove_exception',
 				array(
 					'from' => '2099-03-01',
 					'to'   => '2099-03-01',
 				),
 				'other'
-			);
-		} finally {
-			$this->assertSame( array( $item ), $this->stored() );
-		}
+			),
+			array( $item )
+		);
 	}
 
 	public function test_empty_state(): void {
