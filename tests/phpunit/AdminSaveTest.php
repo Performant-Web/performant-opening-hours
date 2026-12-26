@@ -89,6 +89,19 @@ class AdminSaveTest extends WP_UnitTestCase {
 		$this->assertSame( array( array( '08:00', '09:00' ) ), $this->week_option()['mon'] );
 	}
 
+	public function test_refused_save_keeps_stored_week_and_keep_data(): void {
+		update_option( 'perfhours_week', array( 'mon' => array( array( '08:00', '09:00' ) ) ) );
+		update_option( 'perfhours_keep_data', true );
+		$query = $this->submit(
+			array(
+				'perfhours_week' => array( 'mon' => array( $this->range( '9am', '17:00' ) ) ),
+			)
+		);
+		$this->assertArrayHasKey( 'perfhours_error', $query );
+		$this->assertSame( array( array( '08:00', '09:00' ) ), $this->week_option()['mon'] );
+		$this->assertTrue( (bool) get_option( 'perfhours_keep_data' ) );
+	}
+
 	public function test_overlap_names_day_and_texts_not_saved(): void {
 		$query = $this->submit(
 			array(

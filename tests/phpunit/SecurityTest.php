@@ -15,12 +15,21 @@ use WP_UnitTestCase;
  */
 class SecurityTest extends WP_UnitTestCase {
 
+	/**
+	 * The HTTP status wp_die() was called with; 0 when it was not given.
+	 *
+	 * @var int
+	 */
+	private int $status = 0;
+
 	public function set_up(): void {
 		parent::set_up();
+		$this->status = 0;
 		add_filter(
 			'wp_die_handler',
-			static function () {
-				return static function ( $message ) {
+			function () {
+				return function ( $message, $title = '', $args = array() ) {
+					$this->status = (int) ( $args['response'] ?? 0 );
 					throw new \RuntimeException( is_string( $message ) ? $message : 'died' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 				};
 			}
@@ -84,6 +93,7 @@ class SecurityTest extends WP_UnitTestCase {
 		} catch ( \RuntimeException $e ) {
 			$this->assertNotSame( '', $e->getMessage() );
 		}
+		$this->assertSame( 403, $this->status, 'A refused save must answer 403.' );
 		foreach ( array( 'perfhours_week', 'perfhours_texts', 'perfhours_schema', 'perfhours_keep_data' ) as $name ) {
 			$this->assertFalse( get_option( $name ) );
 		}
