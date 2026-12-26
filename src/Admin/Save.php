@@ -136,6 +136,7 @@ final class Save {
 		$post  = wp_unslash( $_POST );
 		$week  = Week::from_array( self::week_from_post( $post['perfhours_week'] ?? array() ) );
 		$texts = isset( $post['perfhours_texts'] ) && is_array( $post['perfhours_texts'] ) ? $post['perfhours_texts'] : array();
+		$place = isset( $post['perfhours_address'] ) && is_array( $post['perfhours_address'] ) ? $post['perfhours_address'] : array();
 		// phpcs:enable
 
 		if ( $week instanceof WP_Error ) {
@@ -148,6 +149,7 @@ final class Save {
 
 		$store->save_week( $week );
 		$store->save_texts( $texts );
+		$store->save_address( $place );
 		$store->save_schema( isset( $post['perfhours_schema'] ) );
 		$store->save_keep_data( isset( $post['perfhours_keep_data'] ) );
 		return true;

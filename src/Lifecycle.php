@@ -18,6 +18,7 @@ final class Lifecycle {
 		'perfhours_exceptions',
 		'perfhours_texts',
 		'perfhours_schema',
+		'perfhours_address',
 		'perfhours_keep_data',
 		'perfhours_db_version',
 	);

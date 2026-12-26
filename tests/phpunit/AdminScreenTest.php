@@ -65,6 +65,21 @@ class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'America/Toronto', $html );
 	}
 
+	public function test_address_fields_and_the_help_until_the_address_is_filled(): void {
+		$html = $this->html();
+		$this->assertStringContainsString( 'name="perfhours_address[streetAddress]"', $html );
+		$this->assertStringContainsString( 'name="perfhours_address[addressCountry]"', $html );
+		$this->assertStringContainsString( 'Add your address (street, town and country) to print structured data.', $html );
+		( new \Performant\OpeningHours\Model\Store() )->save_address(
+			array(
+				'streetAddress'   => '1 Main Street',
+				'addressLocality' => 'Toronto',
+				'addressCountry'  => 'CA',
+			)
+		);
+		$this->assertStringNotContainsString( 'Add your address', $this->html() );
+	}
+
 	public function test_error_needs_the_right_signature(): void {
 		$_GET = array(
 			'perfhours_error' => 'Bad <b>hours</b>',
