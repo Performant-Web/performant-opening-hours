@@ -7,7 +7,7 @@
 | Slug | `performant-opening-hours` (free on WordPress.org: yes, checked 2026-12-25; recheck before the repo is created) |
 | Status | approved 2026-12-25 |
 | Category | business-sites |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-26 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-opening-hours.md` |
 | Prefix | `perfhours_` (options, hooks, functions); namespace `Performant\OpeningHours`; block `performant-opening-hours/hours` |
@@ -73,6 +73,17 @@ Public facts, read 2026-12-25 (WordPress.org API and plugin pages; install count
 | Closing a store by hours (Open Close Store) | not doing (a different job; see §6) | §6 |
 | Sync from a Google listing (We're Open!) | not doing: an outside service | §6 |
 
+### v0.2: parity rows that were "later"
+
+Each row below was marked **later** in the table above and is written in §8 as a **v0.2** feature. The v0.1 rows above do not change. The same sources apply (read 2026-12-25).
+
+| Their free version | Ours | Where |
+| --- | --- | --- |
+| Show content only when open, or only when closed (shortcode or block) | **v0.2** | F7 |
+| Highlight the current day | **v0.2**: the day windows are computed on the server in the site's time zone and the script compares the visitor's clock | F8 |
+| "Almost opening or closing" message; countdown | **v0.2** | F9 |
+| Up to 3 locations | **later**, not v0.2: it changes the stored data and is tied to Dealer Locator (a decision for Mike, listed in the PR that added v0.2) | §7 |
+
 ## 5. Search keywords
 
 | Field | Value |
@@ -107,6 +118,16 @@ How these were chosen: the competitors' names and the four searches run 2026-12-
 | Imports from other hours plugins; event calendars; WooCommerce order cut-offs | later |
 
 **Not doing (v1), and why:** a holiday list (yearly upkeep and wrong in every region); closing a store (another job, a risk to orders); a Google sync (an outside service, a key to keep); widgets (blocks and shortcodes cover them); any time zone but the site's (two places to be wrong).
+
+**Scope in v0.2.** Every line below is marked **v0.2**. Everything in v0.1 stays as it is. v0.2 adds no outside connection, no dependency, no new personal data and no new option name (§9 "v0.2 design").
+
+| Capability | In v0.2 |
+| --- | --- |
+| Conditional content: show a block's or shortcode's content only when open, or only when closed, decided in the browser | **v0.2** (F7) |
+| Highlight of the current day in the hours table | **v0.2** (F8) |
+| "Closing soon" and "Opening soon" messages and a countdown ("Closes in 12 min") on the label | **v0.2** (F9) |
+| Per-day "Open until 17:00" and "Opens 09:00" text on the label | **v0.2** (F10) |
+| Several locations; imports from other hours plugins; event calendars; WooCommerce order cut-offs | **later**: not written here, each needs a decision (new data, another plugin, or the store; see §6 rule 3) |
 
 ## 8. User flows and acceptance criteria
 
@@ -168,6 +189,55 @@ Times in examples are the site's time zone. "Now" is the moment the visitor's br
    - [ ] Given uninstall with "keep data" off, when WordPress deletes the plugin, then every option of ours is gone (leftover scan).
    - [ ] Given deactivate then activate, then the hours and exceptions are as they were.
 
+7. **F7 Conditional content (v0.2).** The block `performant-opening-hours/if-open` (a container for any blocks; option "Show when": open or closed), the enclosing shortcode `[performant_opening_hours_if state="open|closed"]…[/performant_opening_hours_if]` and `perfhours_render_if( string $state, string $content ): string` wrap content in an element that carries `data-perfhours-if`, the same `data-perfhours-intervals` and `data-perfhours-until` as the label (F4), and the `hidden` attribute. The script removes `hidden` when the visitor's clock matches the state. The content is in the page's HTML either way: it is not a way to keep anything private (the block's help says so).
+   - [ ] Given no JavaScript, when the page is shown, then the content stays hidden for both states (Must never 4: no state from the server's clock).
+   - [ ] Given `state="open"` and now inside an interval, when the script runs, then the content is shown; given now outside every interval and before `until`, then it stays hidden. For `state="closed"` the reverse.
+   - [ ] Given now after `until` (a page cached for more than 14 days), when the script runs, then both states stay hidden.
+   - [ ] Given a page cached at 16:59 and viewed at 17:01 on an open-until-17:00 day, when the script runs, then `open` content is hidden and `closed` content is shown.
+   - [ ] Given no weekly hours at all (every day closed), when the script runs before `until`, then `closed` content is shown and `open` content is hidden.
+   - [ ] Given `state` is anything but `open` or `closed`, when the shortcode or function renders, then it prints nothing and writes one line in the log; the block's option cannot hold another value.
+   - [ ] Given the content contains a shortcode, a block or our label, when rendered, then each runs as it would outside the wrapper (`do_shortcode` on the shortcode's content; blocks render their own inner blocks).
+   - [ ] Given a theme whose CSS sets `display` on the wrapper's element, when the state is "hidden", then it is still hidden (the wrapper has no class a theme styles; a test on a block theme and a classic theme).
+   - [ ] Given the block in the editor, when it is shown, then both states' content is visible with a one-line label saying which state it is for (no data attributes, no script).
+   - [ ] Given several wrappers and labels on one page, when the script runs, then all are updated and one script is on the page.
+   - [ ] Given a user without `edit_posts`, when they try to add the block through the REST API, then core's own permission refuses it (we add no route); the front end has no inputs.
+
+8. **F8 Highlight the current day (v0.2).** The hours table (F3) takes an option `highlight="yes|no"` (default no; the block has "Highlight today"). The table then carries `data-perfhours-days`, a JSON list of `[start, end, row]` for each of the next 14 days (the site's midnight to midnight as Unix seconds, and the row's position in the table). The script marks the row whose window holds the visitor's clock with `aria-current="date"` and the class `perfhours-today`. No time zone logic in the script; a day with a daylight-saving change has a 23- or 25-hour window.
+   - [ ] Given no JavaScript, when the page is shown, then no row is marked.
+   - [ ] Given `highlight="no"` (the default), when the table renders, then it is byte-for-byte the F3 markup (no attribute, no script, no style).
+   - [ ] Given a visitor's clock at 23:30 Monday in the site's zone but Tuesday in the visitor's zone, when the script runs, then Monday's row is marked (the windows are absolute times).
+   - [ ] Given the daylight-saving day, when the clock is at 00:30 and at 23:30 site time, then the same row is marked.
+   - [ ] Given a clock after the last window (a page cached for more than 14 days), when the script runs, then no row is marked.
+   - [ ] Given the table with `exceptions="yes"`, when highlighted, then only the seven weekday rows are marked, never an exception row.
+   - [ ] Given the table appears twice on a page, when the script runs, then each is marked on its own.
+   - [ ] Given the week starts on Sunday, when the table renders, then the row index in `data-perfhours-days` matches the table's row order, not Monday-first.
+
+9. **F9 "Closing soon", "Opening soon" and a countdown (v0.2).** The label (F4) takes `soon="yes|no"` and `countdown="yes|no"` (default no; the block has the same two options). "Soon" is the number of minutes set on the screen (default 30; from 5 to 240). Two texts are added on the screen with the three of F4: closing soon ("Closing soon") and opening soon ("Opening soon"), and two for the countdown: "Closes in {time}" and "Opens in {time}", each up to 80 characters; `{time}` becomes "12 min" or "1 h 05 min" from unit words that the server passes in `data-perfhours-units` (translatable). Intervals that touch (one ends at the second the next starts, as with two 24-hour days) count as one.
+   - [ ] Given `soon="yes"` and 20 minutes to the end of the open interval with the window at 30, when the script runs, then the label reads the closing-soon text and `data-perfhours-soon="closing"`; `data-perfhours-state` stays `open`.
+   - [ ] Given `soon="yes"` and 20 minutes to the next start, when the script runs, then it reads the opening-soon text and `data-perfhours-soon="opening"`; the state stays `closed`.
+   - [ ] Given 45 minutes to the end with the window at 30, when the script runs, then the plain open text shows and there is no `data-perfhours-soon`.
+   - [ ] Given two days that touch at midnight (both 24 hours) and now is 23:50, when the script runs, then there is no closing-soon text.
+   - [ ] Given `countdown="yes"` and inside the soon window, when the script runs, then the label reads "Closes in 12 min" (or "Opens in …"), and again each minute as the minute changes, with no timer running outside the window and none after the label leaves it.
+   - [ ] Given `countdown="yes"` and outside the window, when the script runs, then the plain text of F4 (or F10) shows and no timer runs.
+   - [ ] Given a text without `{time}`, when it is shown, then it is printed as typed.
+   - [ ] Given no JavaScript, when the page is shown, then the label has the neutral text only.
+   - [ ] Given the label is not a live region, when the text changes, then screen readers are not told on every minute (no `aria-live`).
+   - [ ] Given a soon window of 4 or 241, or a text over 80 characters, when saved, then it is refused with the field named and nothing changes.
+   - [ ] Given a user without `manage_options`, or a missing or wrong nonce, when the form posts, then nothing changes.
+   - [ ] Given the page is cached for more than 14 days, when the script runs, then the neutral text stays.
+
+10. **F10 "Open until 17:00" and "Opens 09:00" text (v0.2).** The label takes `until="yes|no"` (default no). Two texts are added on the screen: "Open until {time}" and "Opens {time}", up to 80 characters each, with `{time}` as the site's time format. The server writes, for each interval, the start and end as text in the site's zone and format in `data-perfhours-labels`, with the weekday added when the visitor is more than 12 hours from that moment; the script only picks the text, so it has no format or time zone logic. An interval's end is the end of its run of touching intervals.
+   - [ ] Given `until="yes"`, an open interval ending 17:00 and now 14:00, when the script runs, then the label reads "Open until 17:00" in the site's time format (`5:00 pm` when that is the format).
+   - [ ] Given a closed moment and the next start at 09:00 within 12 hours, when the script runs, then it reads "Opens 09:00"; when the next start is more than 12 hours away, then it reads "Opens Mon 09:00" with the day name from `wp_date`.
+   - [ ] Given a run of touching intervals (two 24-hour days then closed), when open, then "Open until" names the end of the run.
+   - [ ] Given 22:00–02:00 on Friday and now Saturday 01:00, when the script runs, then it reads "Open until 02:00".
+   - [ ] Given a closure exception, when the next start is after it, then the text names the first start after the closure.
+   - [ ] Given no interval in the next 14 days, when closed, then the plain closed text shows (nothing to name).
+   - [ ] Given `until="yes"` with `soon="yes"` inside the soon window, when the script runs, then the soon text wins; given `countdown="yes"` as well, the countdown wins over both; outside the window the until text shows (order: countdown, soon, until, plain).
+   - [ ] Given the site's time format is 24-hour or 12-hour, when the strings are built, then they follow it, and the day names are in the site's language.
+   - [ ] Given no JavaScript, when the page is shown, then the label has the neutral text only.
+   - [ ] Given the label's data with `until="yes"`, when the page is built, then the extra data is at most 14 days × 3 ranges × two short strings (§10).
+
 ## 9. Design
 
 **Components** (CORE components C1 Bootstrap, C2 Settings, C3 Admin UI kit, C8 Copy diagnostics, C12 Lifecycle are used as they are and not counted):
@@ -222,6 +292,55 @@ No custom tables, transients, scheduled events or uploads. Dates are `Y-m-d` str
 | `src/Admin/*` | F1, F2, F6 | administrator, editor (refused) |
 | `src/Diagnostics` | F6 | administrator |
 
+## 9b. v0.2 design
+
+Added for v0.2. Section 9 above does not change; this adds to it.
+
+**New components** (numbering continues from §9; each has one job):
+
+| # | Component | Job | Depends on |
+| --- | --- | --- | --- |
+| 16 | `Render\Conditional` | The wrapper for F7: the element, its data attributes and the `hidden` attribute | 4 |
+| 17 | `Render\Live` | The extra data for F8, F9 and F10: the day windows, the per-interval start and end texts, the units and the soon window | 4, 3 |
+| 18 | `Block\Conditional` | Register the block `performant-opening-hours/if-open` and its render | 16 |
+| 19 | `Shortcode\Conditional` | Register `[performant_opening_hours_if]` and `perfhours_render_if()` | 16 |
+| 20 | `Assets\LiveScript` | Register and enqueue the v0.2 script (one file, at most 1 KB gzipped, loaded after the v0.1 label script) only when one of F7 to F10 renders; and the highlight style (at most 300 bytes) only when F8 renders | 16, 17 |
+
+**Extended, not new:** `Render\Table` (the `highlight` option, via 17), `Render\Label` (the `soon`, `countdown` and `until` options, via 17), `Block` and `Shortcode` (the new attributes), `Model\Store` (reads the new keys, with defaults), `Admin\Screen` and `Admin\Save` (the new fields and their refusals). With every new option off, these print exactly what v0.1 prints.
+
+**Data:** no new option name, so uninstall (§14) is unchanged. The new settings are extra keys inside the existing option `perfhours_texts` (autoload off, removed on uninstall):
+
+| Key | Default | Rule |
+| --- | --- | --- |
+| `soon_minutes` | 30 | whole number from 5 to 240 |
+| `closing_soon`, `opening_soon` | "Closing soon", "Opening soon" | up to 80 characters |
+| `closes_in`, `opens_in` | "Closes in {time}", "Opens in {time}" | up to 80 characters |
+| `open_until`, `opens_at` | "Open until {time}", "Opens {time}" | up to 80 characters |
+
+A missing key reads as its default, so a site that upgrades from v0.1 needs no migration and a downgrade leaves the extra keys unread. The block and shortcode options (`highlight`, `soon`, `countdown`, `until`, `state`) are stored in the post, not in an option.
+
+**Hooks:** the existing filter `perfhours_label_texts` also receives the six new texts (same array, new keys). New function: `perfhours_render_if( string $state, string $content ): string`. `perfhours_render( array $args )` accepts `highlight`, `soon`, `countdown` and `until`. No new filter, no REST route. They are a public API (STANDARDS N7).
+
+**Admin UI:** the same screen, one new group under the three texts, without JavaScript: the soon window and the six texts, each with its default shown as the placeholder. Errors appear with the field named. No new screen, notice or menu.
+
+**States:**
+
+| Feature | Empty | Error | Permission |
+| --- | --- | --- | --- |
+| F7 | No hours at all: `closed` content shows once the script runs, `open` stays hidden; no inner content: an empty wrapper | Bad `state`: prints nothing, one log line | Block insertion follows core's `edit_posts`; the front end has no inputs |
+| F8 | No hours: rows say "Closed", the current row is still marked | After the 14-day window or without JavaScript: no row marked | None on the front end |
+| F9 | Soon window not reached: the plain text | A text without `{time}` prints as typed; out-of-range window refused on save | `manage_options` and the `perfhours_save` nonce |
+| F10 | No interval in 14 days: the plain closed text | A text without `{time}` prints as typed | `manage_options` and the `perfhours_save` nonce |
+
+**Component → flows map (v0.2)**
+
+| Component (path) | Flows (§8) | Roles |
+| --- | --- | --- |
+| `src/Render/Conditional`, `src/Block/Conditional`, `src/Shortcode/Conditional` | F7 | editor, administrator, visitor |
+| `src/Render/Live` | F8, F9, F10 | administrator (editor), visitor |
+| `src/Assets/LiveScript` | F7, F8, F9, F10 | visitor |
+| `src/Admin/*` (extended) | F9, F10 | administrator, editor (refused) |
+
 ## 10. Performance budget
 
 | Context | Budget | How measured |
@@ -231,6 +350,17 @@ No custom tables, transients, scheduled events or uploads. Dates are `Y-m-d` str
 | Building the intervals | at most 1,000 range checks; 366 days at most for `perfhours_get_hours` | a unit test with the largest input |
 | Our admin screen | at most 8 queries; time recorded on the large fixture (200 exceptions) | the perf job |
 | Background work | none | no scheduled event exists (leftover scan) |
+
+**v0.2 additions to the budget.** The v0.1 rows above hold unchanged.
+
+| Context | Budget | How measured |
+| --- | --- | --- |
+| Page without a v0.2 option or block (v0.2 code active vs v0.1 code) | +0 queries, 0 bytes of the v0.2 script and style | the PR gate, as for v0.1 |
+| Page with any of F7 to F10 | no query beyond the v0.1 label page; one more script of at most 1 KB gzipped; the highlight style of at most 300 bytes and only with `highlight="yes"` | the perf job on a page with each option |
+| Data per element | `data-perfhours-labels` (F10) at most 14 days × 3 ranges × two strings of at most 24 characters; `data-perfhours-days` (F8) at most 14 entries; a wrapper (F7) carries the label's intervals | a unit test with the largest input |
+| Building the v0.2 data | no more range checks than the 1,000 of v0.1 (it reuses the intervals) | the `IntervalsTest` with the largest input |
+| Countdown | one timer per page, only while a countdown label is inside its soon window, one tick a minute | e2e `live.spec` counts timers |
+| Background work | none | the leftover scan |
 
 ## 11. Compatibility
 
@@ -261,11 +391,32 @@ No custom tables, transients, scheduled events or uploads. Dates are `Y-m-d` str
 
 Edge cases to test: no ranges anywhere; every day 24 hours; a range ending 24:00; a range from 00:00; the same time on two exceptions' edge dates; the 29th of February; a time zone change after saving (the stored values stay as typed); a site in a zone with a half-hour offset and one with a 45-minute offset; a 14-day window that crosses a daylight-saving change; a page cached for 15 days; two labels on a page; the label inside a block pattern; multisite with different time zones; `perfhours_hours` returning garbage; right-to-left language admin.
 
+**v0.2 tests.**
+
+| Pain # / flow # | Test (type, file) | Passes when |
+| --- | --- | --- |
+| P5, F7 | e2e `conditional.spec` with a fake clock and a cached copy of the page | the F7 criteria, including the page cached at 16:59 and viewed at 17:01 |
+| F7, Must never 4 | e2e `no-js.spec` (extended) | JavaScript off shows no conditional content and no label text but the neutral one |
+| F7, P3 | e2e `conditional.spec` on a block theme and a classic theme; PHPUnit `ConditionalTest` | the wrapper hides on both, bad `state` prints nothing, the inner shortcode runs |
+| F8 | PHPUnit `HighlightTest` (windows for `America/Toronto` spring-forward and fall-back days, a Sunday-first week); e2e `highlight.spec` with a fake clock | the F8 criteria; the visitor in another zone gets the site's day |
+| F9 | e2e `soon.spec` with a fake clock; PHPUnit `SoonTest` | the window, touching intervals, the countdown timer count, no `aria-live` |
+| F10 | PHPUnit `LabelsTest` (12-hour and 24-hour formats, a non-English locale, an overnight range, a closure) | the strings, the 12-hour weekday rule, the run of touching intervals |
+| F9, F10 security | PHPUnit `SecurityTest` (extended) | subscriber, editor and no-nonce posts change none of the new fields; texts are escaped on the screen, in the data and in the page |
+| F9, F10 settings | PHPUnit `TextsTest`; e2e `settings-week.spec` (extended) | the refusals, defaults as placeholders, a v0.1 option reads with defaults |
+| F7 to F10, P2 | PHPUnit `ScopeTest` (extended) | the free package has every v0.2 capability with no licence check |
+| Must never 1 | e2e `outbound.spec` (extended) | zero outbound requests on pages with every v0.2 option |
+| §10 | perf job | the v0.2 budgets |
+| F6, §14 | upgrade job from v0.1 data | v0.1 hours and texts read the same; uninstall leaves nothing |
+
+v0.2 edge cases: a conditional wrapper inside a label's block pattern; a wrapper inside a wrapper with opposite states; a table with a highlight and 60 days of exceptions; a soon window of 240 minutes across a closure; a countdown across a daylight-saving change; a time format with a literal string; a right-to-left language; a visitor whose clock is wrong by minutes (the label follows the visitor's clock, as in v0.1).
+
 ## 13. Privacy, security and outside connections
 
 - **External requests:** none, ever. No feature calls another site. The readme says so in "External services".
 - **Personal data:** none stored (the optional business address is the business's, typed by the owner). No cookies, no storage in the browser, no visitor data read apart from the clock in the browser.
 - **Security beyond STANDARDS §3:** only an administrator can change anything; the front end has no inputs. The note, texts and times are validated on save and escaped on output (`esc_html`, `esc_attr`, and `wp_json_encode` with the hex flags for the data attributes and the JSON-LD, with `</script>` made safe).
+
+**v0.2:** no change. No new request, cookie, browser storage or personal data; the added script reads only the visitor's clock. The content inside a conditional wrapper (F7) is in the page's HTML in both states, so it must not hold anything private.
 
 ## 14. Install, upgrade, deactivate, uninstall
 
@@ -276,6 +427,11 @@ Install creates nothing but options when the owner first saves; the screen works
 1. **JSON-LD node.** Answered (#30, the lead, from [Google's LocalBusiness structured-data page](https://developers.google.com/search/docs/appearance/structured-data/local-business), last updated 2026-09-08, read 2026-12-25): `name` and `address` are required; `openingHoursSpecification`, `url`, `telephone` and `geo` are recommended. So a node without an address is not eligible. The node is `{"@context":"https://schema.org","@type":"LocalBusiness","@id":"<home>/#perfhours-business","name":<site name>,"url":<home>,"address":{"@type":"PostalAddress",…},"openingHoursSpecification":[…]}`, printed only when the owner turned it on and the site name and the address (street, town and country) are filled. The address is typed by the owner on the settings screen and stored in `perfhours_address`; it is never geocoded and never sent anywhere.
 2. **Editor preview.** Decided (#14): `ServerSideRender`. It shows exactly what the page prints, through core's block-renderer route (`edit_posts`), with no second copy of the markup in JavaScript; the block has no style file, so a static preview would gain nothing.
 3. **Where the JSON-LD prints.** Decided (#30): the footer (`wp_footer`). A block or shortcode in the middle of a classic-theme page renders after `wp_head` has run, and one place keeps "once" simple: `Render\Table` marks the request when it returns markup and `Schema\Output` prints at most one block in the footer. Not in REST (the editor preview), admin or feed requests. Source: §15 Q3 above ("both are valid").
+
+4. **v0.2: the highlight style (F8).** Provisional answer: a style of at most 300 bytes (bold on `[aria-current]`) loaded only with `highlight="yes"`, so the highlight is visible with any theme; owners can override `.perfhours-today`. The v0.1 rule of "no style file" was for the label. Needs the reviewer's eye on the theme result; not blocking.
+5. **v0.2: the label of a time at midnight (F10).** Provisional answer: print it in the site's time format as it comes (`00:00` or `12:00 am`). Whether to print "midnight" instead is untested and not decided; not blocking.
+6. **v0.2: countdown outside the soon window (F9).** Provisional answer: no countdown outside the window, so only one timer runs and only for a short time. A countdown for the whole day would need a timer all day; not decided.
+7. **v0.2: the "12 hours" rule for weekday names (F10).** Provisional answer: 12 hours, chosen so a time reads as "today or tomorrow" without a date check in the script. Not measured against real use.
 
 ## 16. Sources
 
