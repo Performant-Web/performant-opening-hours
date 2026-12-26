@@ -233,6 +233,9 @@ class AccessibilityTest extends WP_UnitTestCase {
 		$this->assertSame( 7, $this->xpath( $rtl_html )->query( '//fieldset' )->length );
 	}
 
+	/**
+	 * The exceptions come from setUp, so Table::render( array() ) still has rows to lay out.
+	 */
 	public function test_right_to_left_renders_the_table_with_exceptions_in_the_same_structure(): void {
 		global $wp_locale;
 		$ltr_html = Table::render( array() );
@@ -256,11 +259,18 @@ class AccessibilityTest extends WP_UnitTestCase {
 	}
 
 	public function test_admin_stylesheet_is_enqueued_on_our_screen_only(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Screen::register();
+		// The suffix WordPress returned when it added the page, not a literal copied from Screen.
+		$hook = Screen::hook_suffix();
+		$this->assertNotSame( '', $hook );
+		$this->assertArrayHasKey( $hook, $GLOBALS['_registered_pages'] );
+
 		wp_dequeue_style( 'perfhours-admin' );
 		Screen::enqueue_styles( 'index.php' );
 		$this->assertFalse( wp_style_is( 'perfhours-admin', 'enqueued' ) );
 
-		Screen::enqueue_styles( 'settings_page_performant-opening-hours' );
+		Screen::enqueue_styles( $hook );
 		$this->assertTrue( wp_style_is( 'perfhours-admin', 'enqueued' ) );
 		$this->assertFileExists( PERFHOURS_DIR . '/assets/admin.css' );
 	}
