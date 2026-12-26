@@ -303,23 +303,31 @@ check_budget() {
 	fi
 	# WP-Cron's spawn (a due event, the doing_cron lock) is core's work, not the
 	# plugin's, so it is held off in both states. Action Scheduler (a dev-stack
-	# plugin) deletes its migration flag on any plugin's deactivation, which adds
-	# 8 queries to every later load until its migration action runs again (#229).
-	# So our plugin is deactivated with Action Scheduler not loaded, and both
-	# states see the same flag. Kept out of the script below.
+	# plugin) deletes its migration flag on any plugin's deactivation, and the
+	# next load may then schedule its migration: about 8 queries, on whichever
+	# side is measured (#229, #71). So each side settles the flag and runs due
+	# events before its warm-up, and the flag is restored however the script ends.
 	# shellcheck disable=SC2016 # expands inside the stack
 	step budget budget.log "$WP_FN
 "'set -e
 		w() { wp_in_stack "$@"; }
 		net=""; [ "$(w eval "echo is_multisite() ? 1 : 0;")" = 1 ] && net=--network
-		queries() { w profile stage --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"; }
+		flag=action_scheduler_migration_status
+		had=0; if w option get $flag >/dev/null 2>&1; then had=1; was="$(w option get $flag)"; fi
+		restore() { if [ $had = 1 ]; then w option update $flag "$was" >/dev/null; else w option delete $flag >/dev/null; fi; w plugin activate performant-opening-hours $net --quiet; }
+		trap restore EXIT
+		settle() { w option update $flag complete >/dev/null; w cron event run --due-now --quiet || true; }
+		queries() { rows="$(w profile stage --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv)"; echo "$rows" >&2; echo "$rows" | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"; }
 		lower() { a=$(queries); b=$(queries); [ "$a" -le "$b" ] && echo "$a" || echo "$b"; }
-		trap "w plugin activate performant-opening-hours $net --quiet" EXIT
+		settle
 		queries >/dev/null
 		on=$(lower)
+		w profile hook --all --spotlight >&2 || true
 		w plugin deactivate performant-opening-hours $net --skip-plugins=action-scheduler --quiet
+		settle
 		queries >/dev/null
 		off=$(lower)
+		w profile hook --all --spotlight >&2 || true
 		echo "front-end queries: active $on, inactive $off"
 		[ "$on" -le "$off" ]'
 	line="$(grep -m1 '^front-end queries:' "$LOGS/budget.log" || tail -n1 "$LOGS/budget.log")"
