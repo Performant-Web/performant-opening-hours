@@ -36,6 +36,7 @@ final class Plugin {
 		add_action( 'admin_post_perfhours_save', array( Admin\Save::class, 'handle' ) );
 		add_action( 'admin_post_perfhours_remove_exception', array( Admin\Save::class, 'remove' ) );
 		Diagnostics::register();
+		Schema\Output::register();
 
 		/**
 		 * Fires once the plugin has booted.

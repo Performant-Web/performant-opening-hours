@@ -52,6 +52,7 @@ class StoreTest extends WP_UnitTestCase {
 			)
 		);
 		$store->save_schema( true );
+		$store->save_address( array( 'addressLocality' => 'Toronto' ) );
 		$store->save_keep_data( true );
 	}
 

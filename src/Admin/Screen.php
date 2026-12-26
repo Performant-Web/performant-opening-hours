@@ -196,24 +196,51 @@ final class Screen {
 				(int) Store::MAX_TEXT
 			);
 		}
-		self::tick_row( 'perfhours_schema', __( 'Print structured data on pages that show your hours', 'performant-opening-hours' ), $store->schema_on() );
+		self::address_rows( $store->address() );
+		self::tick_row( 'perfhours_schema', __( 'Print structured data on pages that show your hours', 'performant-opening-hours' ), $store->schema_on(), $store->address_complete() ? '' : __( 'Add your address (street, town and country) to print structured data.', 'performant-opening-hours' ) );
 		self::tick_row( 'perfhours_keep_data', __( 'Keep the hours and settings when the plugin is deleted', 'performant-opening-hours' ), $store->keep_data() );
 		echo '</tbody></table>';
 	}
 
 	/**
-	 * One checkbox row.
+	 * The optional business address, used only in the structured data (never geocoded or sent anywhere).
+	 *
+	 * @param array<string, string> $address The saved address.
+	 */
+	private static function address_rows( array $address ): void {
+		$labels = array(
+			'streetAddress'   => __( 'Street address', 'performant-opening-hours' ),
+			'addressLocality' => __( 'Town or city', 'performant-opening-hours' ),
+			'addressRegion'   => __( 'Region', 'performant-opening-hours' ),
+			'postalCode'      => __( 'Postal code', 'performant-opening-hours' ),
+			'addressCountry'  => __( 'Country', 'performant-opening-hours' ),
+		);
+		foreach ( $labels as $key => $label ) {
+			printf(
+				'<tr><th scope="row"><label for="perfhours_address_%1$s">%2$s</label></th><td><input type="text" class="regular-text" id="perfhours_address_%1$s" name="perfhours_address[%1$s]" value="%3$s" maxlength="%4$d"></td></tr>',
+				esc_attr( $key ),
+				esc_html( $label ),
+				esc_attr( $address[ $key ] ),
+				(int) Store::MAX_ADDRESS
+			);
+		}
+	}
+
+	/**
+	 * One checkbox row, with an optional help line under it.
 	 *
 	 * @param string $name  Field name.
 	 * @param string $label Label.
 	 * @param bool   $on    Whether ticked.
+	 * @param string $help  Help line; '' for none.
 	 */
-	private static function tick_row( string $name, string $label, bool $on ): void {
+	private static function tick_row( string $name, string $label, bool $on, string $help = '' ): void {
 		printf(
-			'<tr><th scope="row"></th><td><label><input type="checkbox" name="%1$s" value="1"%2$s> %3$s</label></td></tr>',
+			'<tr><th scope="row"></th><td><label><input type="checkbox" name="%1$s" value="1"%2$s> %3$s</label>%4$s</td></tr>',
 			esc_attr( $name ),
 			checked( $on, true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			esc_html( $label )
+			esc_html( $label ),
+			'' === $help ? '' : '<p class="description">' . esc_html( $help ) . '</p>'
 		);
 	}
 

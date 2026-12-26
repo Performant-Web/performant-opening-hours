@@ -140,6 +140,22 @@ class AdminSaveTest extends WP_UnitTestCase {
 		$this->assertFalse( (bool) get_option( 'perfhours_keep_data' ) );
 	}
 
+	public function test_address_is_saved_and_cleaned(): void {
+		$this->submit(
+			array(
+				'perfhours_address' => array(
+					'streetAddress'   => ' <i>1 Main Street</i> ',
+					'addressLocality' => 'Toronto',
+					'addressCountry'  => 'CA',
+				),
+			)
+		);
+		$saved = get_option( 'perfhours_address' );
+		$this->assertSame( '1 Main Street', $saved['streetAddress'] );
+		$this->assertSame( '', $saved['postalCode'] );
+		$this->assertTrue( ( new \Performant\OpeningHours\Model\Store() )->address_complete() );
+	}
+
 	public function test_signature_matches_error(): void {
 		$query = $this->submit( array( 'perfhours_week' => array( 'mon' => array( $this->range( '9am', '17:00' ) ) ) ) );
 		$this->assertSame( wp_hash( $query['perfhours_error'] ), $query['perfhours_sig'] );

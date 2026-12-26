@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
+use Performant\OpeningHours\Schema\Output;
 use WP_Locale;
 
 /**
@@ -55,6 +56,7 @@ final class Table {
 		if ( $show_exceptions && array() !== $upcoming ) {
 			$html .= self::exceptions_list( $upcoming, $zone );
 		}
+		Output::mark();
 		return $html . '</div>';
 	}
 

@@ -158,7 +158,8 @@ Times in examples are the site's time zone. "Now" is the moment the visitor's br
    - [ ] Given an exception with hours, then it has `validFrom` and `validThrough` (the dates) and its own `opens` and `closes`; a closed exception has `opens` and `closes` both `00:00` with the same dates.
    - [ ] Given exceptions that ended before today, when the specification is built, then they are left out.
    - [ ] Given "Print structured data" is off (the default), when a page loads, then nothing is printed.
-   - [ ] Given it is on, when a page that has our block or shortcode loads, then one `<script type="application/ld+json">` with the specification is printed once, in the head or the footer (the developer decides), and valid JSON.
+   - [ ] Given it is on but the business address (street, town and country) is not filled, when a page loads, then nothing is printed and the tick's help on the settings screen says "Add your address (street, town and country) to print structured data."
+   - [ ] Given it is on and the address is filled, when a page that has our block or shortcode loads, then one `<script type="application/ld+json">` with a `LocalBusiness` node (site name, URL, `address` as a `PostalAddress`, the specification) is printed once, in the footer (§15 Q3), and valid JSON.
    - [ ] Given a plugin returns `false` from `perfhours_print_schema`, when the page loads, then nothing is printed but the function still returns the data.
    - [ ] Given the filter `perfhours_hours` returns a different week, when the functions are called, then they all use it, and invalid data from the filter is ignored with one line in the log (the stored data is used).
    - [ ] Given a call with a date that is not `Y-m-d`, or `$days` over 366, when called, then `$days` is capped and a bad date uses today.
@@ -197,6 +198,7 @@ Times in examples are the site's time zone. "Now" is the moment the visitor's br
 | Exceptions: list of `{ from, to, closed, ranges, note }` (note up to 120 characters), at most 200 | option `perfhours_exceptions` (autoload off) | none | yes |
 | Texts: neutral, open, closed (up to 80 characters each) | option `perfhours_texts` (autoload off) | the three defaults in F4 | yes |
 | Print structured data | option `perfhours_schema` (autoload off) | off | yes |
+| Business address, for structured data only: street, town, region, postal code, country (up to 120 characters each; typed by the owner, never geocoded or sent anywhere) | option `perfhours_address` (autoload off) | empty | yes |
 | Keep data on uninstall | option `perfhours_keep_data` (autoload off) | off | yes |
 | Schema version | option `perfhours_db_version` (autoload off) | current | yes |
 
@@ -204,7 +206,7 @@ No custom tables, transients, scheduled events or uploads. Dates are `Y-m-d` str
 
 **Hooks and REST:** no REST routes. Admin posts go through `admin-post.php` (`manage_options`, nonce `perfhours_save`, `perfhours_remove_exception`). Functions: `perfhours_get_hours`, `perfhours_is_open`, `perfhours_get_specification`, `perfhours_render`. Filters: `perfhours_hours` (replace the data), `perfhours_print_schema` (bool), `perfhours_label_texts` (the three texts). They are a public API (STANDARDS N7).
 
-**Admin UI:** one screen, Settings → Opening Hours, without JavaScript: the week (7 rows, 3 ranges each), the exception list and an add form, the three texts, the structured-data tick, keep data, time-zone line, Copy diagnostics. Empty state: "No exceptions yet." Errors appear on the screen with the field named. No dashboard widget, notice or admin-bar item.
+**Admin UI:** one screen, Settings → Opening Hours, without JavaScript: the week (7 rows, 3 ranges each), the exception list and an add form, the three texts, the optional business address, the structured-data tick, keep data, time-zone line, Copy diagnostics. Empty state: "No exceptions yet." Errors appear on the screen with the field named. No dashboard widget, notice or admin-bar item.
 
 **Component → flows map**
 
@@ -262,7 +264,7 @@ Edge cases to test: no ranges anywhere; every day 24 hours; a range ending 24:00
 ## 13. Privacy, security and outside connections
 
 - **External requests:** none, ever. No feature calls another site. The readme says so in "External services".
-- **Personal data:** none stored. No cookies, no storage in the browser, no visitor data read apart from the clock in the browser.
+- **Personal data:** none stored (the optional business address is the business's, typed by the owner). No cookies, no storage in the browser, no visitor data read apart from the clock in the browser.
 - **Security beyond STANDARDS §3:** only an administrator can change anything; the front end has no inputs. The note, texts and times are validated on save and escaped on output (`esc_html`, `esc_attr`, and `wp_json_encode` with the hex flags for the data attributes and the JSON-LD, with `</script>` made safe).
 
 ## 14. Install, upgrade, deactivate, uninstall
@@ -271,9 +273,9 @@ Install creates nothing but options when the owner first saves; the screen works
 
 ## 15. Open questions
 
-1. **JSON-LD node.** When "Print structured data" is on and no other source has taken over, which minimum node does Google accept without an address: a `LocalBusiness` with the site name, URL and `openingHoursSpecification`, or the specification alone attached to the organisation another plugin prints? The developer reads Google's current LocalBusiness requirements and the Schema Markup spec when it exists, and writes the answer here before F5 is built.
+1. **JSON-LD node.** Answered (#30, the lead, from [Google's LocalBusiness structured-data page](https://developers.google.com/search/docs/appearance/structured-data/local-business), last updated 2026-09-08, read 2026-12-25): `name` and `address` are required; `openingHoursSpecification`, `url`, `telephone` and `geo` are recommended. So a node without an address is not eligible. The node is `{"@context":"https://schema.org","@type":"LocalBusiness","@id":"<home>/#perfhours-business","name":<site name>,"url":<home>,"address":{"@type":"PostalAddress",…},"openingHoursSpecification":[…]}`, printed only when the owner turned it on and the site name and the address (street, town and country) are filled. The address is typed by the owner on the settings screen and stored in `perfhours_address`; it is never geocoded and never sent anywhere.
 2. **Editor preview.** Decided (#14): `ServerSideRender`. It shows exactly what the page prints, through core's block-renderer route (`edit_posts`), with no second copy of the markup in JavaScript; the block has no style file, so a static preview would gain nothing.
-3. **Where the JSON-LD prints** (head or footer) when the block is in the middle of the page: the developer decides; both are valid.
+3. **Where the JSON-LD prints.** Decided (#30): the footer (`wp_footer`). A block or shortcode in the middle of a classic-theme page renders after `wp_head` has run, and one place keeps "once" simple: `Render\Table` marks the request when it returns markup and `Schema\Output` prints at most one block in the footer. Not in REST (the editor preview), admin or feed requests. Source: §15 Q3 above ("both are valid").
 
 ## 16. Sources
 

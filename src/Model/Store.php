@@ -19,8 +19,16 @@ final class Store {
 
 	private const TEXT_KEYS = array( 'neutral', 'open', 'closed' );
 
+	/** The address fields, as schema.org PostalAddress names them. */
+	public const ADDRESS_KEYS = array( 'streetAddress', 'addressLocality', 'addressRegion', 'postalCode', 'addressCountry' );
+
+	/** The fields an address needs before structured data prints (street, town, country). */
+	private const ADDRESS_REQUIRED = array( 'streetAddress', 'addressLocality', 'addressCountry' );
+
+	public const MAX_ADDRESS = 120;
+
 	/** Options read on the front end, primed together. */
-	private const PRIMED = array( 'perfhours_week', 'perfhours_exceptions', 'perfhours_texts', 'perfhours_schema' );
+	private const PRIMED = array( 'perfhours_week', 'perfhours_exceptions', 'perfhours_texts', 'perfhours_schema', 'perfhours_address' );
 
 	/**
 	 * Whether the options were primed in this request.
@@ -96,6 +104,56 @@ final class Store {
 	public function schema_on(): bool {
 		$this->prime();
 		return (bool) get_option( 'perfhours_schema', false );
+	}
+
+	/**
+	 * The business address the owner typed, every key present ('' when empty). Never geocoded or sent anywhere.
+	 *
+	 * @return array<string, string>
+	 */
+	public function address(): array {
+		$this->prime();
+		$stored = get_option( 'perfhours_address' );
+		return self::clean_address( is_array( $stored ) ? $stored : array() );
+	}
+
+	/**
+	 * Whether the street, town and country are filled, so the address can go in structured data.
+	 *
+	 * @return bool
+	 */
+	public function address_complete(): bool {
+		$address = $this->address();
+		foreach ( self::ADDRESS_REQUIRED as $key ) {
+			if ( '' === $address[ $key ] ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Save the address; each field is sanitised and cut to MAX_ADDRESS characters.
+	 *
+	 * @param array<string, mixed> $address Keys from ADDRESS_KEYS.
+	 */
+	public function save_address( array $address ): void {
+		$this->write( 'perfhours_address', self::clean_address( $address ) );
+	}
+
+	/**
+	 * Every address key, as a sanitised string.
+	 *
+	 * @param array<string, mixed> $address Keys from ADDRESS_KEYS.
+	 * @return array<string, string>
+	 */
+	private static function clean_address( array $address ): array {
+		$clean = array();
+		foreach ( self::ADDRESS_KEYS as $key ) {
+			$value         = isset( $address[ $key ] ) && is_string( $address[ $key ] ) ? sanitize_text_field( $address[ $key ] ) : '';
+			$clean[ $key ] = mb_substr( $value, 0, self::MAX_ADDRESS );
+		}
+		return $clean;
 	}
 
 	/**
@@ -225,7 +283,7 @@ final class Store {
 	}
 
 	/**
-	 * Read the four front-end options in one query.
+	 * Read the front-end options in one query.
 	 */
 	private function prime(): void {
 		if ( $this->primed ) {
