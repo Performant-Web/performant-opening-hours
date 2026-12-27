@@ -8,6 +8,7 @@
 namespace Performant\OpeningHours\Render;
 
 use Performant\OpeningHours\Assets\LabelScript;
+use Performant\OpeningHours\Assets\LiveScript;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Time\Intervals;
 
@@ -44,6 +45,9 @@ final class Label {
 		$until     = ! empty( $options['until'] );
 
 		LabelScript::enqueue();
+		if ( $soon || $countdown || $until ) {
+			LiveScript::enqueue();
+		}
 
 		$extra = self::extra_attributes( $store, $texts, $window['intervals'], $soon, $countdown, $until );
 

@@ -9,6 +9,7 @@ namespace Performant\OpeningHours\Render;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Performant\OpeningHours\Assets\LiveScript;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
 use Performant\OpeningHours\Schema\Output;
@@ -59,6 +60,9 @@ final class Table {
 			$html .= Label::render( time(), $options );
 		}
 		$html .= self::table( $week, $zone, $highlight );
+		if ( $highlight ) {
+			LiveScript::enqueue_highlight();
+		}
 		if ( $show_exceptions && array() !== $upcoming ) {
 			$html .= self::exceptions_list( $upcoming, $zone );
 		}

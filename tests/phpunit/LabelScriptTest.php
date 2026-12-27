@@ -8,6 +8,7 @@
 namespace Performant\OpeningHours\Tests;
 
 use Performant\OpeningHours\Assets\LabelScript;
+use Performant\OpeningHours\Assets\LiveScript;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
 use Performant\OpeningHours\Render\Label;
@@ -20,6 +21,8 @@ class LabelScriptTest extends WP_UnitTestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
+		// A v0.2 render left in the queue by another test would count the label script as enqueued, as its dependency.
+		wp_dequeue_script( LiveScript::HANDLE );
 		LabelScript::register();
 	}
 
