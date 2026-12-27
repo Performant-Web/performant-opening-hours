@@ -146,4 +146,68 @@ class LabelTest extends WP_UnitTestCase {
 	public function test_a_fresh_site_renders_nothing(): void {
 		$this->assertSame( '', Label::render( $this->ts( '2027-01-04 10:00' ) ) );
 	}
+
+	public function test_each_option_adds_only_its_own_attributes(): void {
+		$this->save_monday_hours();
+		$now  = $this->ts( '2027-01-04 10:00' );
+		$base = Label::render( $now );
+		$this->assertStringNotContainsString( 'soon-window', $base );
+		$off = array(
+			'soon'      => false,
+			'countdown' => false,
+			'until'     => false,
+		);
+		$this->assertSame( $base, Label::render( $now, $off ) );
+
+		$soon = Label::render( $now, array( 'soon' => true ) );
+		$this->assertSame( '1800', $this->attribute( $soon, 'data-perfhours-soon-window' ) );
+		$this->assertSame( 'Closing soon', $this->attribute( $soon, 'data-perfhours-text-closing-soon' ) );
+		$this->assertStringNotContainsString( 'data-perfhours-units', $soon );
+		$this->assertStringNotContainsString( 'data-perfhours-labels', $soon );
+
+		$countdown = Label::render( $now, array( 'countdown' => true ) );
+		$this->assertSame( '1800', $this->attribute( $countdown, 'data-perfhours-soon-window' ) );
+		$this->assertSame( 'Closes in {time}', $this->attribute( $countdown, 'data-perfhours-text-closes-in' ) );
+		$this->assertArrayHasKey( 'min', json_decode( $this->attribute( $countdown, 'data-perfhours-units' ), true ) );
+		$this->assertStringNotContainsString( 'text-closing-soon', $countdown );
+
+		$until = Label::render( $now, array( 'until' => true ) );
+		$this->assertSame( '43200', $this->attribute( $until, 'data-perfhours-long-after' ) );
+		$this->assertStringNotContainsString( 'soon-window', $until );
+		$this->assertSame(
+			count( json_decode( $this->attribute( $until, 'data-perfhours-intervals' ), true ) ),
+			count( json_decode( $this->attribute( $until, 'data-perfhours-labels' ), true ) )
+		);
+	}
+
+	public function test_aria_live_stays_only_without_soon_or_countdown(): void {
+		$this->save_monday_hours();
+		$now = $this->ts( '2027-01-04 10:00' );
+		$this->assertStringContainsString( 'aria-live="polite"', Label::render( $now ) );
+		$this->assertStringContainsString( 'aria-live="polite"', Label::render( $now, array( 'until' => true ) ) );
+		$this->assertStringNotContainsString( 'aria-live', Label::render( $now, array( 'soon' => true ) ) );
+		$this->assertStringNotContainsString( 'aria-live', Label::render( $now, array( 'countdown' => true ) ) );
+	}
+
+	public function test_option_texts_are_escaped_and_the_visible_text_stays_neutral(): void {
+		$this->save_monday_hours();
+		$payload = '"><script>alert(1)</script>';
+		add_filter(
+			'perfhours_label_texts',
+			static function ( array $texts ) use ( $payload ): array {
+				$texts['closing_soon'] = $payload;
+				return $texts;
+			}
+		);
+		$all  = array(
+			'soon'      => true,
+			'countdown' => true,
+			'until'     => true,
+		);
+		$html = Label::render( $this->ts( '2027-01-04 10:00' ), $all );
+
+		$this->assertStringNotContainsString( '<script>', $html );
+		$this->assertSame( $payload, $this->attribute( $html, 'data-perfhours-text-closing-soon' ) );
+		$this->assertSame( 'See our opening hours', wp_strip_all_tags( $html ) );
+	}
 }

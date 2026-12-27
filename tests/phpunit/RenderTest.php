@@ -245,4 +245,76 @@ class RenderTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<table class="perfhours-table">', $html );
 		$this->assertCount( 7, $this->rows( $html ) );
 	}
+
+	public function test_new_arguments_off_print_the_v01_markup(): void {
+		$this->save_week( array( 'mon' => array( array( '09:00', '17:00' ) ) ) );
+		$v01 = array(
+			'label'      => true,
+			'exceptions' => true,
+		);
+		$off = $v01 + array(
+			'highlight' => false,
+			'soon'      => false,
+			'countdown' => false,
+			'until'     => false,
+		);
+		$this->assertSame( Table::render( $v01 ), Table::render( $off ) );
+		$this->assertStringNotContainsString( 'data-perfhours-days', Table::render( array() ) );
+	}
+
+	/**
+	 * Highlight rows follow the start of the week.
+	 *
+	 * @dataProvider week_starts
+	 * @param int $start The start_of_week option.
+	 */
+	public function test_highlight_carries_14_days_matching_the_row_order( int $start ): void {
+		update_option( 'start_of_week', $start );
+		$this->save_week( array( 'mon' => array( array( '09:00', '17:00' ) ) ) );
+		$args = array(
+			'highlight' => true,
+			'label'     => false,
+		);
+		$html = Table::render( $args );
+
+		$this->assertSame( 1, preg_match( '/<table[^>]* data-perfhours-days="([^"]*)"/', $html, $m ) );
+		$days = json_decode( html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5 ), true );
+		$this->assertCount( 14, $days );
+
+		$today = (int) wp_date( 'w' );
+		$this->assertSame( ( $today - $start + 7 ) % 7, $days[0][2] );
+		$names = array_column( $this->rows( $html ), 0 );
+		global $wp_locale;
+		$this->assertSame( $wp_locale->get_weekday( $today ), $names[ $days[0][2] ] );
+	}
+
+	public static function week_starts(): array {
+		return array(
+			'sunday' => array( 0 ),
+			'monday' => array( 1 ),
+		);
+	}
+
+	public function test_exception_items_carry_no_row_index_with_highlight(): void {
+		$this->save_week( array( 'mon' => array( array( '09:00', '17:00' ) ) ) );
+		$item = array(
+			'from'   => $this->day( 3 ),
+			'to'     => $this->day( 3 ),
+			'closed' => true,
+			'ranges' => array(),
+			'note'   => '',
+		);
+		$this->save_exceptions( array( $item ) );
+		$args = array(
+			'highlight'  => true,
+			'exceptions' => true,
+			'label'      => false,
+		);
+		$html = Table::render( $args );
+
+		$this->assertStringContainsString( 'perfhours-exceptions', $html );
+		$list = substr( $html, strpos( $html, '<ul' ) );
+		$this->assertStringNotContainsString( 'perfhours-days', $list );
+		$this->assertStringNotContainsString( 'data-perfhours-row', $list );
+	}
 }

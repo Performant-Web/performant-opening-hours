@@ -32,12 +32,18 @@ final class Table {
 	/**
 	 * The wrapper with the label, the table and the exceptions; '' when there are no hours to show.
 	 *
-	 * @param array<string, mixed> $args label (bool), exceptions (bool).
+	 * @param array<string, mixed> $args label, exceptions (default true); highlight, soon, countdown, until (default false).
 	 * @return string
 	 */
 	public static function render( array $args ): string {
 		$show_label      = (bool) ( $args['label'] ?? true );
 		$show_exceptions = (bool) ( $args['exceptions'] ?? true );
+		$highlight       = (bool) ( $args['highlight'] ?? false );
+		$options         = array(
+			'soon'      => (bool) ( $args['soon'] ?? false ),
+			'countdown' => (bool) ( $args['countdown'] ?? false ),
+			'until'     => (bool) ( $args['until'] ?? false ),
+		);
 
 		$zone     = wp_timezone();
 		$store    = new Store();
@@ -50,9 +56,9 @@ final class Table {
 
 		$html = '<div class="perfhours">';
 		if ( $show_label ) {
-			$html .= Label::render( time() );
+			$html .= Label::render( time(), $options );
 		}
-		$html .= self::table( $week, $zone );
+		$html .= self::table( $week, $zone, $highlight );
 		if ( $show_exceptions && array() !== $upcoming ) {
 			$html .= self::exceptions_list( $upcoming, $zone );
 		}
@@ -65,9 +71,10 @@ final class Table {
 	 *
 	 * @param Week         $week The weekly hours.
 	 * @param DateTimeZone $zone The site's time zone.
+	 * @param bool         $highlight Whether to carry the day windows for the current-day highlight (F8).
 	 * @return string
 	 */
-	private static function table( Week $week, DateTimeZone $zone ): string {
+	private static function table( Week $week, DateTimeZone $zone, bool $highlight ): string {
 		global $wp_locale;
 
 		$start = absint( get_option( 'start_of_week', 1 ) );
@@ -85,7 +92,10 @@ final class Table {
 			);
 		}
 		$caption = '<caption class="screen-reader-text">' . esc_html__( 'Opening hours', 'performant-opening-hours' ) . '</caption>';
-		return '<table class="perfhours-table">' . $caption . '<tbody>' . $rows . '</tbody></table>';
+		$data    = $highlight
+			? ' data-perfhours-days="' . esc_attr( (string) wp_json_encode( Live::days( time(), $start, $zone ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) ) . '"'
+			: '';
+		return '<table class="perfhours-table"' . $data . '>' . $caption . '<tbody>' . $rows . '</tbody></table>';
 	}
 
 	/**
