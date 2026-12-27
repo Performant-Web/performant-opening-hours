@@ -19,7 +19,7 @@ use Performant\OpeningHours\Time\Intervals;
 final class Label {
 
 	/** Encodes the intervals so no character in them can end the attribute or the element. */
-	private const JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+	public const JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 
 	/** How many days of intervals the label carries. */
 	private const DAYS = 14;
