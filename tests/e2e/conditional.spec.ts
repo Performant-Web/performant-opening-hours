@@ -49,6 +49,8 @@ test.afterAll( () => {
 	wpCli( `option update timezone_string '${ saved.zone }'` );
 	wpCli( `theme activate ${ saved.theme }` );
 	testsCli( `rm -rf wp-content/themes/${ CLASSIC }` );
+	// Switching away from the test theme stores its theme mods under our prefix: the lifecycle spec's leftover scan finds them.
+	wpCli( `option delete theme_mods_${ CLASSIC }` );
 } );
 
 for ( const slug of [ 'twentytwentyfive', CLASSIC ] ) {
