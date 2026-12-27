@@ -29,6 +29,7 @@ final class Plugin {
 		self::$booted = true;
 
 		add_action( 'init', array( Shortcode::class, 'register' ) );
+		add_action( 'init', array( Shortcode\Conditional::class, 'register' ) );
 		add_action( 'init', array( Block::class, 'register' ) );
 		add_action( 'init', array( Assets\LabelScript::class, 'register' ) );
 		add_action( 'init', array( Assets\LiveScript::class, 'register' ) );

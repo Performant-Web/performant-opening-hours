@@ -58,3 +58,16 @@ if ( ! function_exists( 'perfhours_render' ) ) {
 		return Api::render( $args );
 	}
 }
+
+if ( ! function_exists( 'perfhours_render_if' ) ) {
+	/**
+	 * The content in a wrapper the visitor's browser shows only when open ("open") or closed ("closed").
+	 *
+	 * @param string $state   open or closed.
+	 * @param string $content The HTML to wrap; printed as given.
+	 * @return string
+	 */
+	function perfhours_render_if( string $state, string $content ): string {
+		return Api::render_if( $state, $content );
+	}
+}

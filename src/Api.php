@@ -8,6 +8,7 @@
 namespace Performant\OpeningHours;
 
 use Performant\OpeningHours\Model\Store;
+use Performant\OpeningHours\Render\Conditional;
 use Performant\OpeningHours\Render\Table;
 use Performant\OpeningHours\Schema\Specification;
 use Performant\OpeningHours\Time\Intervals;
@@ -65,6 +66,17 @@ final class Api {
 				'until'      => (bool) ( $args['until'] ?? false ),
 			)
 		);
+	}
+
+	/**
+	 * Content that shows in the visitor's browser only when open or only when closed (SPEC F7).
+	 *
+	 * @param string $state   open or closed.
+	 * @param string $content The calling code's HTML.
+	 * @return string
+	 */
+	public static function render_if( string $state, string $content ): string {
+		return Conditional::render( $state, $content, time() );
 	}
 
 	/**
