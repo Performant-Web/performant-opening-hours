@@ -34,6 +34,10 @@ final class Shortcode {
 			array(
 				'label'      => 'yes',
 				'exceptions' => 'yes',
+				'highlight'  => 'no',
+				'soon'       => 'no',
+				'countdown'  => 'no',
+				'until'      => 'no',
 			),
 			is_array( $atts ) ? $atts : array(),
 			self::TAG
@@ -43,6 +47,10 @@ final class Shortcode {
 			array(
 				'label'      => self::is_on( $atts['label'] ),
 				'exceptions' => self::is_on( $atts['exceptions'] ),
+				'highlight'  => self::is_yes( $atts['highlight'] ),
+				'soon'       => self::is_yes( $atts['soon'] ),
+				'countdown'  => self::is_yes( $atts['countdown'] ),
+				'until'      => self::is_yes( $atts['until'] ),
 			)
 		);
 	}
@@ -55,5 +63,15 @@ final class Shortcode {
 	 */
 	private static function is_on( $value ): bool {
 		return 'no' !== strtolower( trim( (string) $value ) );
+	}
+
+	/**
+	 * Only "yes" turns a new option on, so a typo keeps the v0.1 output.
+	 *
+	 * @param mixed $value The attribute's value.
+	 * @return bool
+	 */
+	private static function is_yes( $value ): bool {
+		return 'yes' === strtolower( trim( (string) $value ) );
 	}
 }

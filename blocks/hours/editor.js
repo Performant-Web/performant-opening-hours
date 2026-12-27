@@ -18,6 +18,14 @@
 	}
 
 	function Edit( { attributes, setAttributes } ) {
+		const toggle = ( label, name ) =>
+			el( ToggleControl, {
+				__nextHasNoMarginBottom: true,
+				label,
+				checked: attributes[ name ],
+				onChange: ( value ) => setAttributes( { [ name ]: value } ),
+			} );
+
 		return el(
 			'div',
 			useBlockProps(),
@@ -38,7 +46,14 @@
 						label: __( 'Upcoming closures and changed hours', 'performant-opening-hours' ),
 						checked: attributes.showExceptions,
 						onChange: ( value ) => setAttributes( { showExceptions: value } ),
-					} )
+					} ),
+					toggle( __( 'Highlight today', 'performant-opening-hours' ), 'highlightToday' ),
+					attributes.showLabel &&
+						toggle( __( 'Closing soon and opening soon', 'performant-opening-hours' ), 'showSoon' ),
+					attributes.showLabel &&
+						toggle( __( 'Countdown', 'performant-opening-hours' ), 'showCountdown' ),
+					attributes.showLabel &&
+						toggle( __( 'Open until and Opens', 'performant-opening-hours' ), 'showUntil' )
 				)
 			),
 			el( ServerSideRender, {

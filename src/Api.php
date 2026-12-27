@@ -51,7 +51,7 @@ final class Api {
 	/**
 	 * The same markup as the block and the shortcode.
 	 *
-	 * @param array<string, mixed> $args label (bool, default true), exceptions (bool, default true).
+	 * @param array<string, mixed> $args label, exceptions (bool, default true); highlight, soon, countdown, until (bool, default false).
 	 * @return string
 	 */
 	public static function render( array $args = array() ): string {
@@ -59,6 +59,10 @@ final class Api {
 			array(
 				'label'      => (bool) ( $args['label'] ?? true ),
 				'exceptions' => (bool) ( $args['exceptions'] ?? true ),
+				'highlight'  => (bool) ( $args['highlight'] ?? false ),
+				'soon'       => (bool) ( $args['soon'] ?? false ),
+				'countdown'  => (bool) ( $args['countdown'] ?? false ),
+				'until'      => (bool) ( $args['until'] ?? false ),
 			)
 		);
 	}
