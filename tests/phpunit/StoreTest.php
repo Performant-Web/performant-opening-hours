@@ -11,6 +11,7 @@ use Performant\OpeningHours\Lifecycle;
 use Performant\OpeningHours\Model\Exceptions;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
+use Performant\OpeningHours\Render\Label;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -100,6 +101,35 @@ class StoreTest extends WP_UnitTestCase {
 		$store->texts();
 		$store->schema_on();
 		$this->assertSame( 1, $wpdb->num_queries - $before );
+	}
+
+	public function test_texts_and_soon_minutes_cost_one_query_on_a_cold_cache() {
+		global $wpdb;
+		$this->save_all( new Store() );
+		wp_cache_flush();
+		wp_load_alloptions(); // The baseline every page already pays.
+		$store  = new Store();
+		$before = $wpdb->num_queries;
+		$store->texts();
+		$store->soon_minutes();
+		$this->assertSame( 1, $wpdb->num_queries - $before );
+	}
+
+	public function test_label_texts_filter_receives_the_nine_keys() {
+		$this->save_all( new Store() );
+		$seen = null;
+		add_filter(
+			'perfhours_label_texts',
+			static function ( $texts ) use ( &$seen ) {
+				$seen = $texts;
+				return $texts;
+			}
+		);
+		Label::render( time() );
+		remove_all_filters( 'perfhours_label_texts' );
+		$this->assertIsArray( $seen );
+		$this->assertCount( 9, $seen );
+		$this->assertArrayNotHasKey( 'soon_minutes', $seen );
 	}
 
 	public function test_filter_replaces_the_hours() {
