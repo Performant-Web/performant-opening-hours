@@ -52,10 +52,10 @@ final class Label {
 	}
 
 	/**
-	 * The three texts: the stored ones, each replaced by the perfhours_label_texts filter when it gives a non-empty string.
+	 * The label texts: the stored ones, each replaced by the perfhours_label_texts filter when it gives a non-empty string.
 	 *
 	 * @param Store $store The settings.
-	 * @return array{neutral: string, open: string, closed: string}
+	 * @return array<string, string>
 	 */
 	private static function texts( Store $store ): array {
 		$texts    = $store->texts();

@@ -17,7 +17,13 @@ final class Store {
 
 	public const MAX_TEXT = 80;
 
-	private const TEXT_KEYS = array( 'neutral', 'open', 'closed' );
+	/** The label texts (v0.1 three, v0.2 six), all kept in the option perfhours_texts. */
+	private const TEXT_KEYS = array( 'neutral', 'open', 'closed', 'closing_soon', 'opening_soon', 'closes_in', 'opens_in', 'open_until', 'opens_at' );
+
+	/** The soon window in minutes, a whole number in this range (SPEC §9b Data). */
+	public const SOON_MIN     = 5;
+	public const SOON_MAX     = 240;
+	public const SOON_DEFAULT = 30;
 
 	/** The address fields, as schema.org PostalAddress names them. */
 	public const ADDRESS_KEYS = array( 'streetAddress', 'addressLocality', 'addressRegion', 'postalCode', 'addressCountry' );
@@ -79,14 +85,12 @@ final class Store {
 	}
 
 	/**
-	 * The three label texts; a missing or empty one is its default.
+	 * The label texts; a missing, non-string or empty one is its default.
 	 *
-	 * @return array{neutral: string, open: string, closed: string}
+	 * @return array<string, string>
 	 */
 	public function texts(): array {
-		$this->prime();
-		$stored = get_option( 'perfhours_texts' );
-		$stored = is_array( $stored ) ? $stored : array();
+		$stored = $this->stored_texts();
 		$texts  = self::default_texts();
 		foreach ( self::TEXT_KEYS as $key ) {
 			if ( isset( $stored[ $key ] ) && is_string( $stored[ $key ] ) && '' !== $stored[ $key ] ) {
@@ -94,6 +98,47 @@ final class Store {
 			}
 		}
 		return $texts;
+	}
+
+	/**
+	 * The soon window in minutes: the stored whole number from SOON_MIN to SOON_MAX, else SOON_DEFAULT.
+	 *
+	 * @return int
+	 */
+	public function soon_minutes(): int {
+		$minutes = $this->stored_texts()['soon_minutes'] ?? null;
+		return is_int( $minutes ) && $minutes >= self::SOON_MIN && $minutes <= self::SOON_MAX ? $minutes : self::SOON_DEFAULT;
+	}
+
+	/**
+	 * The option perfhours_texts as saved; an array of nothing when absent or not an array.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function stored_texts(): array {
+		$this->prime();
+		$stored = get_option( 'perfhours_texts' );
+		return is_array( $stored ) ? $stored : array();
+	}
+
+	/**
+	 * The field label the screen shows for each key; the refusal messages name the field with it.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function text_labels(): array {
+		return array(
+			'neutral'      => __( 'Before the page knows', 'performant-opening-hours' ),
+			'open'         => __( 'When open', 'performant-opening-hours' ),
+			'closed'       => __( 'When closed', 'performant-opening-hours' ),
+			'soon_minutes' => __( 'Soon means (minutes)', 'performant-opening-hours' ),
+			'closing_soon' => __( 'Closing soon', 'performant-opening-hours' ),
+			'opening_soon' => __( 'Opening soon', 'performant-opening-hours' ),
+			'closes_in'    => __( 'Countdown while open', 'performant-opening-hours' ),
+			'opens_in'     => __( 'Countdown while closed', 'performant-opening-hours' ),
+			'open_until'   => __( 'When open, until', 'performant-opening-hours' ),
+			'opens_at'     => __( 'When closed, next opening', 'performant-opening-hours' ),
+		);
 	}
 
 	/**
@@ -194,9 +239,9 @@ final class Store {
 	}
 
 	/**
-	 * Save the label texts; an empty one falls back to its default.
+	 * Save the label texts and the soon window; an empty one falls back to its default. Nothing is saved when one is refused.
 	 *
-	 * @param array<string, mixed> $texts Keys neutral, open, closed.
+	 * @param array<string, mixed> $texts Keys from TEXT_KEYS, and soon_minutes.
 	 * @return true|WP_Error
 	 */
 	public function save_texts( array $texts ): bool|WP_Error {
@@ -209,9 +254,9 @@ final class Store {
 	}
 
 	/**
-	 * Check the label texts without saving them.
+	 * Check the texts and the soon window without saving them.
 	 *
-	 * @param array<string, mixed> $texts Keys neutral, open, closed.
+	 * @param array<string, mixed> $texts Keys from TEXT_KEYS, and soon_minutes.
 	 * @return true|WP_Error
 	 */
 	public function check_texts( array $texts ): bool|WP_Error {
@@ -220,22 +265,56 @@ final class Store {
 	}
 
 	/**
-	 * Sanitise the texts, filling defaults, or refuse one that is too long.
+	 * Sanitise the texts, filling defaults, or refuse one that is too long or a soon window out of range.
 	 *
-	 * @param array<string, mixed> $texts Keys neutral, open, closed.
-	 * @return array<string, string>|WP_Error
+	 * @param array<string, mixed> $texts Keys from TEXT_KEYS, and soon_minutes.
+	 * @return array<string, string|int>|WP_Error
 	 */
 	private function clean_texts( array $texts ): array|WP_Error {
 		$clean = array();
 		foreach ( self::TEXT_KEYS as $key ) {
 			$value = isset( $texts[ $key ] ) && is_string( $texts[ $key ] ) ? sanitize_text_field( $texts[ $key ] ) : '';
 			if ( mb_strlen( $value ) > self::MAX_TEXT ) {
-				/* translators: %d: the longest text allowed, in characters. */
-				return new WP_Error( 'perfhours_text_too_long', sprintf( __( 'A text can be up to %d characters.', 'performant-opening-hours' ), self::MAX_TEXT ) );
+				/* translators: 1: the field's label, 2: the longest text allowed, in characters. */
+				return new WP_Error( 'perfhours_text_too_long', sprintf( __( '“%1$s” can be up to %2$d characters.', 'performant-opening-hours' ), self::text_labels()[ $key ], self::MAX_TEXT ) );
 			}
 			$clean[ $key ] = '' === $value ? self::default_texts()[ $key ] : $value;
 		}
+		$minutes = self::clean_soon_minutes( $texts['soon_minutes'] ?? null );
+		if ( $minutes instanceof WP_Error ) {
+			return $minutes;
+		}
+		$clean['soon_minutes'] = $minutes;
 		return $clean;
+	}
+
+	/**
+	 * The soon window from the form: empty is the default; anything but a whole number in range is refused.
+	 *
+	 * @param mixed $raw The posted value.
+	 * @return int|WP_Error
+	 */
+	private static function clean_soon_minutes( mixed $raw ): int|WP_Error {
+		if ( null === $raw ) {
+			return self::SOON_DEFAULT;
+		}
+		$text = is_int( $raw ) ? (string) $raw : ( is_string( $raw ) ? trim( $raw ) : null );
+		if ( '' === $text ) {
+			return self::SOON_DEFAULT;
+		}
+		if ( null === $text || ! ctype_digit( $text ) || (int) $text < self::SOON_MIN || (int) $text > self::SOON_MAX ) {
+			return new WP_Error(
+				'perfhours_soon_range',
+				sprintf(
+					/* translators: 1: the field's label, 2: the smallest window, in minutes, 3: the largest. */
+					__( '“%1$s” must be a whole number from %2$d to %3$d.', 'performant-opening-hours' ),
+					self::text_labels()['soon_minutes'],
+					self::SOON_MIN,
+					self::SOON_MAX
+				)
+			);
+		}
+		return (int) $text;
 	}
 
 	/**
@@ -257,15 +336,21 @@ final class Store {
 	}
 
 	/**
-	 * The default texts (SPEC F4).
+	 * The default texts (SPEC F4, and the v0.2 texts of SPEC §9b).
 	 *
-	 * @return array{neutral: string, open: string, closed: string}
+	 * @return array<string, string>
 	 */
 	public static function default_texts(): array {
 		return array(
-			'neutral' => __( 'See our opening hours', 'performant-opening-hours' ),
-			'open'    => __( 'Open now', 'performant-opening-hours' ),
-			'closed'  => __( 'Closed now', 'performant-opening-hours' ),
+			'neutral'      => __( 'See our opening hours', 'performant-opening-hours' ),
+			'open'         => __( 'Open now', 'performant-opening-hours' ),
+			'closed'       => __( 'Closed now', 'performant-opening-hours' ),
+			'closing_soon' => __( 'Closing soon', 'performant-opening-hours' ),
+			'opening_soon' => __( 'Opening soon', 'performant-opening-hours' ),
+			'closes_in'    => __( 'Closes in {time}', 'performant-opening-hours' ),
+			'opens_in'     => __( 'Opens in {time}', 'performant-opening-hours' ),
+			'open_until'   => __( 'Open until {time}', 'performant-opening-hours' ),
+			'opens_at'     => __( 'Opens {time}', 'performant-opening-hours' ),
 		);
 	}
 
