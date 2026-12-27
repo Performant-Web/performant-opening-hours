@@ -153,4 +153,127 @@ class BudgetTest extends WP_UnitTestCase {
 
 		$this->assertLessThanOrEqual( 8, $queries );
 	}
+
+	/**
+	 * Renders shortcode markup and the schema print, as a page does; returns the HTML.
+	 *
+	 * @param string $content Post content with the shortcode.
+	 * @return string
+	 */
+	private function render_content( string $content ): string {
+		ob_start();
+		$html = do_shortcode( $content );
+		Output::print();
+		ob_end_clean();
+		return $html;
+	}
+
+	private function reset_assets(): void {
+		wp_dequeue_script( 'perfhours-live' );
+		wp_dequeue_script( 'perfhours-label' );
+		wp_dequeue_style( 'perfhours-highlight' );
+	}
+
+	/**
+	 * Every day with three ranges, the most the screen allows (14 days x 3 ranges in the label window).
+	 */
+	private function save_three_ranges_a_day(): void {
+		$ranges = array( array( '06:00', '08:00' ), array( '10:00', '12:00' ), array( '14:00', '16:00' ) );
+		$days   = array();
+		foreach ( array( 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ) as $day ) {
+			$days[ $day ] = $ranges;
+		}
+		$week = Week::from_array( $days );
+		$this->assertInstanceOf( Week::class, $week );
+		( new Store() )->save_week( $week );
+		( new Store() )->save_exceptions( Exceptions::from_array( array() ) );
+	}
+
+	/**
+	 * One attribute's decoded JSON from rendered HTML.
+	 *
+	 * @param string $html The HTML.
+	 * @param string $name The attribute, without data-perfhours-.
+	 * @return array<int, mixed>
+	 */
+	private function json_attribute( string $html, string $name ): array {
+		$this->assertSame( 1, preg_match( '/data-perfhours-' . $name . '="([^"]*)"/', $html, $m ), "data-perfhours-$name is missing" );
+		$data = json_decode( html_entity_decode( $m[1] ), true );
+		$this->assertIsArray( $data );
+		return $data;
+	}
+
+	public function test_v01_shortcode_page_enqueues_no_v02_asset_and_costs_the_v01_queries() {
+		$this->reset_assets();
+		$queries = $this->queries_for(
+			function () {
+				$this->render_content( '[performant_opening_hours]' );
+			}
+		);
+
+		$this->assertTrue( wp_script_is( 'perfhours-label', 'enqueued' ) );
+		$this->assertFalse( wp_script_is( 'perfhours-live', 'enqueued' ) );
+		$this->assertFalse( wp_style_is( 'perfhours-highlight', 'enqueued' ) );
+		$this->assertLessThanOrEqual( 1, $queries );
+	}
+
+	public function test_each_v02_option_costs_no_query_beyond_the_label_page() {
+		$contents = array(
+			'highlight' => '[performant_opening_hours highlight="yes"]',
+			'soon'      => '[performant_opening_hours soon="yes"]',
+			'countdown' => '[performant_opening_hours countdown="yes"]',
+			'until'     => '[performant_opening_hours until="yes"]',
+			'if'        => '[performant_opening_hours_if state="open"]Open now[/performant_opening_hours_if]',
+		);
+		$this->reset_assets();
+		$baseline = $this->queries_for(
+			function () {
+				$this->render_content( '[performant_opening_hours]' );
+			}
+		);
+		foreach ( $contents as $name => $content ) {
+			$this->reset_assets();
+			$queries = $this->queries_for(
+				function () use ( $content ) {
+					$this->render_content( $content );
+				}
+			);
+			$this->assertLessThanOrEqual( $baseline, $queries, "$name costs more queries than the label page" );
+		}
+	}
+
+	public function test_the_highlight_style_loads_only_with_highlight_on() {
+		$this->reset_assets();
+		$this->render_content( '[performant_opening_hours soon="yes"]' );
+		$this->assertFalse( wp_style_is( 'perfhours-highlight', 'enqueued' ) );
+
+		$this->render_content( '[performant_opening_hours highlight="yes"]' );
+		$this->assertTrue( wp_style_is( 'perfhours-highlight', 'enqueued' ) );
+		$this->assertTrue( wp_script_is( 'perfhours-live', 'enqueued' ) );
+	}
+
+	public function test_the_v02_files_stay_within_their_byte_budgets() {
+		$script = (string) file_get_contents( PERFHOURS_DIR . '/assets/live.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$style  = (string) file_get_contents( PERFHOURS_DIR . '/assets/highlight.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+
+		$this->assertLessThanOrEqual( 1024, strlen( (string) gzencode( $script, 9 ) ), 'live.js gzipped' );
+		$this->assertLessThanOrEqual( 300, strlen( (string) gzencode( $style, 9 ) ), 'highlight.css gzipped' );
+	}
+
+	public function test_the_largest_input_keeps_the_label_and_day_data_small() {
+		$this->save_three_ranges_a_day();
+		$html = $this->render_content( '[performant_opening_hours highlight="yes" soon="yes" countdown="yes" until="yes"]' );
+
+		$labels = $this->json_attribute( $html, 'labels' );
+		$this->assertLessThanOrEqual( 42, count( $labels ) );
+		$this->assertGreaterThan( 0, count( $labels ) );
+		foreach ( $labels as $entry ) {
+			foreach ( $entry as $moment ) {
+				foreach ( $moment as $text ) {
+					$this->assertLessThanOrEqual( 24, mb_strlen( $text ) );
+				}
+			}
+		}
+		$this->assertLessThanOrEqual( 14, count( $this->json_attribute( $html, 'days' ) ) );
+	}
 }

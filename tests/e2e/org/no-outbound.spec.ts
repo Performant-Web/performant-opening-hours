@@ -1,5 +1,5 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
-import { outboundLogger, outboundRequests, runDueCron } from '../utils/debug-log';
+import { outboundLogger, outboundRequests, runDueCron, wpCli } from '../utils/debug-log';
 import { mainFlow, setPluginStatus } from '../utils/main-flow';
 
 // Org pain suite, no-outbound (QUALITY §3, SPEC §13 "No outside connections"): with
@@ -15,18 +15,32 @@ test.describe( 'Org pain suite: no outbound requests', () => {
 
 	let frontEnd: string[] = [];
 	let postId = 0;
+	let v02Id = 0;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		const post = await requestUtils.createPost( { title: 'No outbound post', content: 'Read.', status: 'publish' } );
 		postId = post.id;
-		frontEnd = [ '/', new URL( post.link ).pathname + new URL( post.link ).search, '/?p=999999999' ];
+		const v02 = await requestUtils.createPost( {
+			title: 'No outbound v0.2',
+			status: 'publish',
+			content:
+				'[performant_opening_hours highlight="yes" soon="yes" countdown="yes" until="yes"]'
+				+ '<!-- wp:performant-opening-hours/if-open {"state":"open"} --><!-- wp:paragraph --><p>Open</p><!-- /wp:paragraph --><!-- /wp:performant-opening-hours/if-open -->'
+				+ '[performant_opening_hours_if state="closed"]Closed[/performant_opening_hours_if]',
+		} );
+		v02Id = v02.id;
+		frontEnd = [ '/', new URL( v02.link ).pathname + new URL( v02.link ).search, new URL( post.link ).pathname + new URL( post.link ).search, '/?p=999999999' ];
+		// Hours, so the v0.2 page prints its table, label and live data.
+		wpCli( `option update perfhours_week '${ JSON.stringify( { mon: [ [ '09:00', '17:00' ] ] } ) }' --format=json` );
 		outboundLogger( 'on' );
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
 		outboundLogger( 'off' );
+		wpCli( 'option delete perfhours_week' );
 		await setPluginStatus( requestUtils, 'active' );
 		await requestUtils.rest( { method: 'DELETE', path: `/wp/v2/posts/${ postId }`, params: { force: true } } );
+		await requestUtils.rest( { method: 'DELETE', path: `/wp/v2/posts/${ v02Id }`, params: { force: true } } );
 		await requestUtils.deleteAllPages();
 	} );
 
