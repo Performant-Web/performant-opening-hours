@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "performant-opening-hours/if-open",
+	"title": "Opening Hours: show when",
+	"category": "widgets",
+	"icon": "clock",
+	"description": "Shows its content only when you are open, or only when you are closed.",
+	"keywords": [ "hours", "open", "closed", "conditional" ],
+	"textdomain": "performant-opening-hours",
+	"attributes": {
+		"state": {
+			"type": "string",
+			"enum": [ "open", "closed" ],
+			"default": "open"
+		}
+	},
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./editor.js"
+}

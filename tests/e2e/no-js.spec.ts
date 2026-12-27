@@ -48,3 +48,14 @@ test( 'without JavaScript the v0.2 options keep the neutral text and mark no row
 	await expect( page.locator( 'tr[aria-current]' ) ).toHaveCount( 0 );
 	await expect( page.locator( '.perfhours-label' ) ).not.toHaveAttribute( 'data-perfhours-soon', /.*/ );
 } );
+
+test( 'without JavaScript neither state of conditional content is visible', async ( { page } ) => {
+	const id = wpCli(
+		`post create --post_type=page --post_status=publish --post_title='No JS if page' --post_content='[performant_opening_hours_if state="open"]Open text[/performant_opening_hours_if][performant_opening_hours_if state="closed"]Closed text[/performant_opening_hours_if]' --porcelain`
+	).trim();
+	await page.goto( `/?page_id=${ id }` );
+	await expect( page.locator( '[data-perfhours-if]' ) ).toHaveCount( 2 );
+	await expect( page.getByText( 'Open text' ) ).toBeHidden();
+	await expect( page.getByText( 'Closed text' ) ).toBeHidden();
+	wpCli( `post delete ${ id } --force` );
+} );
