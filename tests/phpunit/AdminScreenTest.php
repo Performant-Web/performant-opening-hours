@@ -53,6 +53,46 @@ class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Every day is closed, so nothing shows on your site yet.', $html );
 	}
 
+	public function test_soon_group_shows_seven_fields_with_defaults_as_placeholders(): void {
+		update_option(
+			'perfhours_texts',
+			array(
+				'open'    => 'Open now',
+				'neutral' => 'x',
+				'closed'  => 'y',
+			)
+		); // A v0.1 option.
+		$html = $this->html();
+		$this->assertStringContainsString( 'Closing soon, countdown and until texts', $html );
+		$this->assertStringContainsString( 'Soon means (minutes)', $html );
+		$this->assertMatchesRegularExpression( '/<input type="number"[^>]*name="perfhours_texts\[soon_minutes\]" value="" placeholder="30" min="5" max="240" step="1">/', $html );
+		foreach ( array(
+			'closing_soon' => 'Closing soon',
+			'opening_soon' => 'Opening soon',
+			'closes_in'    => 'Closes in {time}',
+			'opens_in'     => 'Opens in {time}',
+			'open_until'   => 'Open until {time}',
+			'opens_at'     => 'Opens {time}',
+		) as $key => $default ) {
+			$this->assertStringContainsString( 'name="perfhours_texts[' . $key . ']" value="" placeholder="' . $default . '" maxlength="80"', $html );
+		}
+		$this->assertSame( 2, substr_count( $html, '{time} is replaced by the time.' ) );
+	}
+
+	public function test_saved_soon_text_is_escaped_in_the_value(): void {
+		update_option(
+			'perfhours_texts',
+			array(
+				'open_until'   => '"><script>x</script>',
+				'soon_minutes' => 15,
+			)
+		);
+		$html = $this->html();
+		$this->assertStringNotContainsString( '<script>x', $html );
+		$this->assertStringContainsString( 'value="&quot;&gt;&lt;script&gt;x&lt;/script&gt;"', $html );
+		$this->assertStringContainsString( 'value="15"', $html );
+	}
+
 	public function test_utc_offset_line_only_without_a_city(): void {
 		update_option( 'timezone_string', '' );
 		update_option( 'gmt_offset', 5.5 );
