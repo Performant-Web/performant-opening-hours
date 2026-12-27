@@ -101,6 +101,16 @@ final class Store {
 	}
 
 	/**
+	 * What was saved for one of the v0.2 fields, as text; empty when never saved (the screen then shows the placeholder).
+	 *
+	 * @param string $key A key from TEXT_KEYS, or soon_minutes.
+	 */
+	public function saved_text( string $key ): string {
+		$value = $this->stored_texts()[ $key ] ?? '';
+		return is_string( $value ) || is_int( $value ) ? (string) $value : '';
+	}
+
+	/**
 	 * The soon window in minutes: the stored whole number from SOON_MIN to SOON_MAX, else SOON_DEFAULT.
 	 *
 	 * @return int

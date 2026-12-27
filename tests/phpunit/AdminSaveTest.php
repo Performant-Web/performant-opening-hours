@@ -149,6 +149,45 @@ class AdminSaveTest extends WP_UnitTestCase {
 		$this->assertFalse( get_option( 'perfhours_texts' ) );
 	}
 
+	public function test_soon_window_out_of_range_is_refused_naming_the_field_and_changes_nothing(): void {
+		update_option( 'perfhours_texts', array( 'open' => 'Kept' ) );
+		$query = $this->submit(
+			array(
+				'perfhours_week'  => array( 'mon' => array( $this->range( '09:00', '17:00' ) ) ),
+				'perfhours_texts' => array(
+					'open'         => 'New',
+					'soon_minutes' => '241',
+				),
+			)
+		);
+		$this->assertStringContainsString( 'Soon means (minutes)', $query['perfhours_error'] );
+		$this->assertSame( wp_hash( $query['perfhours_error'] ), $query['perfhours_sig'] );
+		$this->assertFalse( get_option( 'perfhours_week' ) );
+		$this->assertSame( array( 'open' => 'Kept' ), get_option( 'perfhours_texts' ) );
+	}
+
+	public function test_valid_post_saves_all_seven_new_keys(): void {
+		$query = $this->submit(
+			array(
+				'perfhours_texts' => array(
+					'soon_minutes' => '15',
+					'closing_soon' => 'Almost shut',
+					'opening_soon' => 'Almost open',
+					'closes_in'    => 'Shuts in {time}',
+					'opens_in'     => 'Opens in {time}!',
+					'open_until'   => 'Here until {time}',
+					'opens_at'     => 'Back {time}',
+				),
+			)
+		);
+		$this->assertArrayNotHasKey( 'perfhours_error', $query );
+		$saved = get_option( 'perfhours_texts' );
+		$this->assertSame( 15, $saved['soon_minutes'] );
+		$this->assertSame( 'Here until {time}', $saved['open_until'] );
+		$this->assertSame( 'Almost shut', $saved['closing_soon'] );
+		$this->assertSame( 'Back {time}', $saved['opens_at'] );
+	}
+
 	public function test_schema_and_keep_data_on_and_off(): void {
 		$this->submit(
 			array(

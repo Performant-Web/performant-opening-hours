@@ -76,7 +76,16 @@ class SecurityTest extends WP_UnitTestCase {
 					),
 				),
 			),
-			'perfhours_texts'  => array( 'open' => 'Hacked' ),
+			'perfhours_texts'  => array(
+				'open'         => 'Hacked',
+				'soon_minutes' => '15',
+				'closing_soon' => 'Hacked',
+				'opening_soon' => 'Hacked',
+				'closes_in'    => 'Hacked {time}',
+				'opens_in'     => 'Hacked {time}',
+				'open_until'   => 'Hacked {time}',
+				'opens_at'     => 'Hacked {time}',
+			),
 			'perfhours_schema' => '1',
 		);
 		if ( 'good' === $nonce ) {

@@ -221,9 +221,45 @@ final class Screen {
 				(int) Store::MAX_TEXT
 			);
 		}
+		echo '</tbody></table>';
+		self::soon_group( $store );
+		echo '<table class="form-table" role="presentation"><tbody>';
 		self::address_rows( $store->address() );
 		self::tick_row( 'perfhours_schema', __( 'Print structured data on pages that show your hours', 'performant-opening-hours' ), $store->schema_on(), $store->address_complete() ? '' : __( 'Add your address (street, town and country) to print structured data.', 'performant-opening-hours' ) );
 		self::tick_row( 'perfhours_keep_data', __( 'Keep the hours and settings when the plugin is deleted', 'performant-opening-hours' ), $store->keep_data() );
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * The soon window and the six v0.2 texts; the default of each is its placeholder.
+	 *
+	 * @param Store $store The settings store.
+	 */
+	private static function soon_group( Store $store ): void {
+		$labels   = Store::text_labels();
+		$defaults = Store::default_texts();
+		echo '<h2>' . esc_html__( 'Closing soon, countdown and until texts', 'performant-opening-hours' ) . '</h2>';
+		echo '<table class="form-table" role="presentation"><tbody>';
+		printf(
+			'<tr><th scope="row"><label for="perfhours_text_soon_minutes">%1$s</label></th><td><input type="number" class="small-text" id="perfhours_text_soon_minutes" name="perfhours_texts[soon_minutes]" value="%2$s" placeholder="%3$d" min="%4$d" max="%5$d" step="1"></td></tr>',
+			esc_html( $labels['soon_minutes'] ),
+			esc_attr( $store->saved_text( 'soon_minutes' ) ),
+			(int) Store::SOON_DEFAULT,
+			(int) Store::SOON_MIN,
+			(int) Store::SOON_MAX
+		);
+		foreach ( array( 'closing_soon', 'opening_soon', 'closes_in', 'opens_in', 'open_until', 'opens_at' ) as $key ) {
+			$help = in_array( $key, array( 'closes_in', 'opens_in' ), true ) ? __( '{time} is replaced by the time.', 'performant-opening-hours' ) : '';
+			printf(
+				'<tr><th scope="row"><label for="perfhours_text_%1$s">%2$s</label></th><td><input type="text" class="regular-text" id="perfhours_text_%1$s" name="perfhours_texts[%1$s]" value="%3$s" placeholder="%4$s" maxlength="%5$d">%6$s</td></tr>',
+				esc_attr( $key ),
+				esc_html( $labels[ $key ] ),
+				esc_attr( $store->saved_text( $key ) ),
+				esc_attr( $defaults[ $key ] ),
+				(int) Store::MAX_TEXT,
+				'' === $help ? '' : '<p class="description">' . esc_html( $help ) . '</p>'
+			);
+		}
 		echo '</tbody></table>';
 	}
 

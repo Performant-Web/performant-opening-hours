@@ -26,6 +26,24 @@ test.describe( 'Settings → Opening Hours', () => {
 		await expect( page.getByLabel( 'Monday, From, range 1' ) ).toHaveValue( '09:00' );
 	} );
 
+	test( 'saves the soon window and an until text, and refuses 4 minutes', async ( { admin, page } ) => {
+		await admin.visitAdminPage( SCREEN );
+		await page.getByLabel( 'Soon means (minutes)' ).fill( '15' );
+		await page.getByLabel( 'When open, until' ).fill( 'Here until {time}' );
+		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+		await expect( page.getByText( 'Settings saved.' ) ).toBeVisible();
+		await page.reload();
+		await expect( page.getByLabel( 'Soon means (minutes)' ) ).toHaveValue( '15' );
+		await expect( page.getByLabel( 'When open, until' ) ).toHaveValue( 'Here until {time}' );
+
+		// The browser would stop 4 at min=5, so skip its check to reach the server's.
+		await page.locator( 'form' ).first().evaluate( ( f ) => ( ( f as HTMLFormElement ).noValidate = true ) );
+		await page.getByLabel( 'Soon means (minutes)' ).fill( '4' );
+		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+		await expect( page.getByText( 'Soon means (minutes)' ).first() ).toBeVisible();
+		await expect( page.locator( '.notice-error' ) ).toContainText( 'Soon means (minutes)' );
+	} );
+
 	test( 'adds a closed exception, lists it under Upcoming and removes it', async ( { admin, page } ) => {
 		await admin.visitAdminPage( SCREEN );
 		await page.getByLabel( 'From date' ).fill( '2099-12-25' );
