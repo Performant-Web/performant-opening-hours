@@ -40,7 +40,7 @@ final class Conditional {
 		$store  = new Store();
 		$window = array(
 			'intervals' => array(),
-			'until'     => $now,
+			'until'     => $now + self::DAYS * DAY_IN_SECONDS, // No hours: still covered, so closed content shows (SPEC F7).
 		);
 		if ( $store->has_saved_hours() ) {
 			$window = ( new Intervals( $store->week(), $store->exceptions(), wp_timezone() ) )->absolute( $now, self::DAYS );

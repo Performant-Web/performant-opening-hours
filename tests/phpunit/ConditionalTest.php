@@ -12,6 +12,7 @@ use Performant\OpeningHours\Assets\LiveScript;
 use Performant\OpeningHours\Model\Store;
 use Performant\OpeningHours\Model\Week;
 use Performant\OpeningHours\Shortcode;
+use WP_Block_Type_Registry;
 use WP_UnitTestCase;
 
 /**
@@ -98,6 +99,7 @@ class ConditionalTest extends WP_UnitTestCase {
 	public function test_with_no_saved_hours_the_wrapper_prints_with_empty_intervals(): void {
 		$html = do_shortcode( '[performant_opening_hours_if state="closed"]Hi[/performant_opening_hours_if]' );
 		$this->assertSame( '[]', $this->attribute( $html, 'data-perfhours-intervals' ) );
+		$this->assertGreaterThan( time(), (int) $this->attribute( $html, 'data-perfhours-until' ) );
 	}
 
 	public function test_no_inner_content_prints_an_empty_wrapper(): void {
@@ -115,6 +117,45 @@ class ConditionalTest extends WP_UnitTestCase {
 	public function test_the_wrapper_enqueues_the_live_script(): void {
 		perfhours_render_if( 'open', 'x' );
 		$this->assertTrue( wp_script_is( LiveScript::HANDLE, 'enqueued' ) );
+	}
+
+	public function test_the_block_is_registered_with_the_state_enum_and_default_open(): void {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'performant-opening-hours/if-open' );
+		$this->assertNotNull( $type );
+		$this->assertSame( array( 'open', 'closed' ), $type->attributes['state']['enum'] );
+		$this->assertSame( 'open', $type->attributes['state']['default'] );
+		$this->assertTrue( $type->is_dynamic() );
+	}
+
+	/**
+	 * Renders the block as a post would.
+	 *
+	 * @param array<string, mixed> $attrs The block's attributes.
+	 */
+	private function render_block_html( array $attrs ): string {
+		return render_block(
+			array(
+				'blockName'    => 'performant-opening-hours/if-open',
+				'attrs'        => $attrs,
+				'innerBlocks'  => array(
+					array(
+						'blockName'    => null,
+						'attrs'        => array(),
+						'innerBlocks'  => array(),
+						'innerHTML'    => '<p>Hi</p>',
+						'innerContent' => array( '<p>Hi</p>' ),
+					),
+				),
+				'innerHTML'    => '',
+				'innerContent' => array( null ),
+			)
+		);
+	}
+
+	public function test_the_block_renders_as_the_function_does(): void {
+		$this->save_hours();
+		$this->assertSame( perfhours_render_if( 'closed', '<p>Hi</p>' ), $this->render_block_html( array( 'state' => 'closed' ) ) );
+		$this->assertSame( perfhours_render_if( 'open', '<p>Hi</p>' ), $this->render_block_html( array() ) );
 	}
 
 	/**
