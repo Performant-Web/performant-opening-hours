@@ -49,9 +49,9 @@ if ( ! function_exists( 'perfhours_get_specification' ) ) {
 
 if ( ! function_exists( 'perfhours_render' ) ) {
 	/**
-	 * The hours markup; label and exceptions default to true.
+	 * The hours markup; label and exceptions default to true, highlight, soon, countdown and until to false.
 	 *
-	 * @param array<string, mixed> $args label, exceptions.
+	 * @param array<string, mixed> $args label, exceptions, highlight, soon, countdown, until.
 	 * @return string
 	 */
 	function perfhours_render( array $args = array() ): string {

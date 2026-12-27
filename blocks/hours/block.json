@@ -16,6 +16,22 @@
 		"showExceptions": {
 			"type": "boolean",
 			"default": true
+		},
+		"highlightToday": {
+			"type": "boolean",
+			"default": false
+		},
+		"showSoon": {
+			"type": "boolean",
+			"default": false
+		},
+		"showCountdown": {
+			"type": "boolean",
+			"default": false
+		},
+		"showUntil": {
+			"type": "boolean",
+			"default": false
 		}
 	},
 	"supports": {

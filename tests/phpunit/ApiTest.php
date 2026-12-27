@@ -164,4 +164,11 @@ class ApiTest extends WP_UnitTestCase {
 		$this->assertSame( '09:00', perfhours_get_hours( '2027-12-20', 1 )[0]['ranges'][0]['open'] );
 		$this->assertFalse( perfhours_is_open( $tokyo ) );
 	}
+
+	public function test_render_options_default_off_and_turn_on() {
+		$this->save_hours();
+		$this->assertStringNotContainsString( 'data-perfhours-labels', perfhours_render() );
+		$this->assertStringContainsString( 'data-perfhours-labels', perfhours_render( array( 'until' => true ) ) );
+		$this->assertStringContainsString( 'data-perfhours-days', perfhours_render( array( 'highlight' => true ) ) );
+	}
 }

@@ -106,4 +106,35 @@ class BlockTest extends WP_UnitTestCase {
 	public function test_fresh_site_prints_nothing() {
 		$this->assertSame( '', $this->render() );
 	}
+
+	public function test_has_the_four_new_attributes_off_by_default() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( self::NAME );
+		foreach ( array( 'highlightToday', 'showSoon', 'showCountdown', 'showUntil' ) as $name ) {
+			$this->assertFalse( $type->attributes[ $name ]['default'], $name );
+		}
+	}
+
+	public function test_highlight_today_adds_the_days_data() {
+		$this->save_hours();
+		$this->assertStringNotContainsString( 'data-perfhours-days', $this->render() );
+		$this->assertStringContainsString( 'data-perfhours-days', $this->render( array( 'highlightToday' => true ) ) );
+	}
+
+	public function test_show_soon_without_the_label_adds_no_label() {
+		$this->save_hours();
+		$this->assertSame(
+			$this->render( array( 'showLabel' => false ) ),
+			$this->render(
+				array(
+					'showLabel' => false,
+					'showSoon'  => true,
+				)
+			)
+		);
+	}
+
+	public function test_label_options_reach_the_table() {
+		$this->save_hours();
+		$this->assertStringContainsString( 'data-perfhours-labels', $this->render( array( 'showUntil' => true ) ) );
+	}
 }

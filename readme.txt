@@ -23,6 +23,7 @@ Two attributes turn parts off:
 
 * `label="no"` hides the “open now” label.
 * `exceptions="no"` hides the upcoming closures and changed hours.
+* `highlight="yes"`, `soon="yes"`, `countdown="yes"` and `until="yes"` turn on the highlighted day and the closing-soon, countdown and open-until label options. They are off by default, and only `yes` turns them on.
 
 For example: `[performant_opening_hours label="no" exceptions="no"]` shows only the weekly hours. Any other value keeps the part. Until you enter hours, the shortcode shows nothing.
 

@@ -36,6 +36,10 @@ final class Block {
 			array(
 				'label'      => (bool) ( $attributes['showLabel'] ?? true ),
 				'exceptions' => (bool) ( $attributes['showExceptions'] ?? true ),
+				'highlight'  => (bool) ( $attributes['highlightToday'] ?? false ),
+				'soon'       => (bool) ( $attributes['showSoon'] ?? false ),
+				'countdown'  => (bool) ( $attributes['showCountdown'] ?? false ),
+				'until'      => (bool) ( $attributes['showUntil'] ?? false ),
 			)
 		);
 	}

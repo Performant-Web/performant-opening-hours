@@ -132,4 +132,28 @@ class ShortcodeTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<div class="perfhours">', $html );
 		$this->assertStringContainsString( '<table', $html );
 	}
+
+	public function test_new_options_are_off_by_default() {
+		$this->save_hours();
+		$this->assertSame(
+			do_shortcode( '[performant_opening_hours]' ),
+			do_shortcode( '[performant_opening_hours highlight="no" soon="no" countdown="no" until="no"]' )
+		);
+		$this->assertStringNotContainsString( 'data-perfhours-days', do_shortcode( '[performant_opening_hours]' ) );
+	}
+
+	public function test_only_yes_turns_a_new_option_on() {
+		$this->save_hours();
+		$this->assertStringContainsString( 'data-perfhours-days', do_shortcode( '[performant_opening_hours highlight="yes"]' ) );
+		$expected = array(
+			'soon="YES"'      => 'data-perfhours-text-closing-soon',
+			'countdown="yes"' => 'data-perfhours-text-closes-in',
+			'until=" yes "'   => 'data-perfhours-labels',
+		);
+		foreach ( $expected as $att => $marker ) {
+			$this->assertStringContainsString( $marker, do_shortcode( "[performant_opening_hours $att]" ), $att );
+		}
+		$this->assertStringNotContainsString( 'data-perfhours-days', do_shortcode( '[performant_opening_hours highlight="ye"]' ) );
+		$this->assertStringNotContainsString( 'data-perfhours-labels', do_shortcode( '[performant_opening_hours until="ye"]' ) );
+	}
 }
