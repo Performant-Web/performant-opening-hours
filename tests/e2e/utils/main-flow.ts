@@ -37,7 +37,7 @@ export async function mainFlow( fixtures: Fixtures, ourScreen = true ): Promise<
 	await logIn( fixtures.browser );
 	await editPage( fixtures, `Main flow page ${ Date.now() }` );
 	if ( ourScreen && OUR_SCREEN ) {
-		const response = await fixtures.page.goto( OUR_SCREEN );
+		const response = await fixtures.page.goto( `/wp-admin/${ OUR_SCREEN }` );
 		expect( response?.status(), 'our screen loads' ).toBe( 200 );
 	}
 }

@@ -25,6 +25,7 @@ class ScopeTest extends WP_UnitTestCase {
 		'perfhours_is_open',
 		'perfhours_get_specification',
 		'perfhours_render',
+		'perfhours_render_if',
 	);
 
 	/**
@@ -33,6 +34,11 @@ class ScopeTest extends WP_UnitTestCase {
 	private const CLASSES = array(
 		'Performant\\OpeningHours\\Schema\\Output',
 		'Performant\\OpeningHours\\Render\\Label',
+		'Performant\\OpeningHours\\Render\\Live',
+		'Performant\\OpeningHours\\Render\\Conditional',
+		'Performant\\OpeningHours\\Block\\Conditional',
+		'Performant\\OpeningHours\\Shortcode\\Conditional',
+		'Performant\\OpeningHours\\Assets\\LiveScript',
 	);
 
 	public function test_shortcode_is_registered() {
@@ -41,6 +47,11 @@ class ScopeTest extends WP_UnitTestCase {
 
 	public function test_block_is_registered() {
 		$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( 'performant-opening-hours/hours' ) );
+	}
+
+	public function test_v02_block_and_shortcode_are_registered() {
+		$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( 'performant-opening-hours/if-open' ) );
+		$this->assertTrue( shortcode_exists( 'performant_opening_hours_if' ) );
 	}
 
 	public function test_public_functions_exist() {
