@@ -32,6 +32,8 @@ test.describe( 'Opening Hours block', () => {
 		wpCli( `option update start_of_week ${ startOfWeek }` );
 		wpCli( 'option delete perfhours_week' );
 		testsCli( `rm -rf wp-content/themes/${ CLASSIC }` );
+		// Switching away from the test theme stores its theme mods under our prefix: the lifecycle spec's leftover scan finds them.
+		wpCli( `option delete theme_mods_${ CLASSIC }` );
 	} );
 
 	test( 'previews in the editor and prints the week on block and classic themes', async ( {

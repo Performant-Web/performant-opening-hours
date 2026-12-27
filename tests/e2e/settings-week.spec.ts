@@ -1,8 +1,30 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { wpCli } from './utils/debug-log';
 
 const SCREEN = 'options-general.php?page=performant-opening-hours';
 
+// What the screen saves. The spec puts each back as it found it, so the specs after it (soon.spec.ts
+// reads the soon window and the until text) see the site's settings and not this spec's.
+const SAVED = [ 'perfhours_week', 'perfhours_texts', 'perfhours_exceptions', 'perfhours_schema', 'perfhours_address', 'perfhours_keep_data' ];
+const before: Record< string, string > = {};
+
 test.describe( 'Settings → Opening Hours', () => {
+	test.beforeAll( () => {
+		for ( const name of SAVED ) {
+			before[ name ] = wpCli( `option get ${ name } --format=json 2>/dev/null` ).trim();
+		}
+	} );
+
+	test.afterAll( () => {
+		for ( const name of SAVED ) {
+			wpCli(
+				before[ name ]
+					? `option update ${ name } '${ before[ name ].replace( /'/g, "'\\''" ) }' --format=json`
+					: `option delete ${ name }`
+			);
+		}
+	} );
+
 	test( 'saves a week and refuses a 00:00 to 00:00 day', async ( { admin, page } ) => {
 		await admin.visitAdminPage( SCREEN );
 		await page.getByLabel( 'Monday, From, range 1' ).fill( '09:00' );
