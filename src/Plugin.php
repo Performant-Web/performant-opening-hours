@@ -31,6 +31,7 @@ final class Plugin {
 		add_action( 'init', array( Shortcode::class, 'register' ) );
 		add_action( 'init', array( Block::class, 'register' ) );
 		add_action( 'init', array( Assets\LabelScript::class, 'register' ) );
+		add_action( 'init', array( Assets\LiveScript::class, 'register' ) );
 
 		add_action( 'admin_menu', array( Admin\Screen::class, 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( Admin\Screen::class, 'enqueue_styles' ) );

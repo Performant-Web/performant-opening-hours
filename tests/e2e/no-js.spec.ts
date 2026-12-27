@@ -13,6 +13,7 @@ const WEEK = JSON.stringify( {
 } );
 
 let pageId = '';
+let liveId = '';
 
 test.use( { javaScriptEnabled: false } );
 
@@ -21,10 +22,14 @@ test.beforeAll( () => {
 	pageId = wpCli(
 		`post create --post_type=page --post_status=publish --post_title='No JS page' --post_content='[performant_opening_hours]' --porcelain`
 	).trim();
+	liveId = wpCli(
+		`post create --post_type=page --post_status=publish --post_title='No JS live page' --post_content='[performant_opening_hours soon="yes" countdown="yes" until="yes" highlight="yes"]' --porcelain`
+	).trim();
 } );
 
 test.afterAll( () => {
 	wpCli( `post delete ${ pageId } --force` );
+	wpCli( `post delete ${ liveId } --force` );
 	wpCli( 'option delete perfhours_week' );
 } );
 
@@ -34,4 +39,12 @@ test( 'without JavaScript the label shows only the neutral text', async ( { page
 	await expect( page.locator( '.perfhours-label' ) ).toHaveText( 'See our opening hours' );
 	await expect( body ).not.toContainText( 'Open now' );
 	await expect( body ).not.toContainText( 'Closed now' );
+} );
+
+test( 'without JavaScript the v0.2 options keep the neutral text and mark no row', async ( { page } ) => {
+	await page.goto( `/?page_id=${ liveId }` );
+	await expect( page.locator( '.perfhours-label' ) ).toHaveText( 'See our opening hours' );
+	await expect( page.locator( 'table.perfhours-table' ) ).toHaveCount( 1 );
+	await expect( page.locator( 'tr[aria-current]' ) ).toHaveCount( 0 );
+	await expect( page.locator( '.perfhours-label' ) ).not.toHaveAttribute( 'data-perfhours-soon', /.*/ );
 } );
