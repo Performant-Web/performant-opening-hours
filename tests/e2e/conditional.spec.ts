@@ -43,7 +43,18 @@ test.beforeAll( () => {
 	).trim();
 } );
 
+// The editor test creates its page through the UI, so find it by title rather than by ID.
+function deleteEditorPages() {
+	const pages = JSON.parse(
+		wpCli( 'post list --post_type=page --post_status=any --fields=ID,post_title --format=json' )
+	) as { ID: number; post_title: string }[];
+	for ( const page of pages.filter( ( p ) => p.post_title === 'If editor page' ) ) {
+		wpCli( `post delete ${ page.ID } --force` );
+	}
+}
+
 test.afterAll( () => {
+	deleteEditorPages();
 	wpCli( `post delete ${ pageId } --force` );
 	wpCli( 'option delete perfhours_week' );
 	wpCli( `option update timezone_string '${ saved.zone }'` );
@@ -105,9 +116,12 @@ for ( const slug of [ 'twentytwentyfive', CLASSIC ] ) {
 
 test( 'with every day closed the closed content shows', async ( { page } ) => {
 	wpCli( `option update perfhours_week '${ JSON.stringify( { mon: [] } ) }' --format=json` );
-	await visit( page, at( next( MON ), '12:00' ) );
-	await expectShown( page, false, true );
-	wpCli( `option update perfhours_week '${ WEEK }' --format=json` );
+	try {
+		await visit( page, at( next( MON ), '12:00' ) );
+		await expectShown( page, false, true );
+	} finally {
+		wpCli( `option update perfhours_week '${ WEEK }' --format=json` );
+	}
 } );
 
 test( 'in the editor both states show with a label', async ( { admin, editor } ) => {

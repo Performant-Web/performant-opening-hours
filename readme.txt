@@ -34,6 +34,8 @@ For example: `[performant_opening_hours label="no" exceptions="no"]` shows only 
 * The hours table: the seven days from the site's first day of the week, times in the site's time format, and the exceptions in the next 60 days with their notes.
 * The `[performant_opening_hours]` shortcode, with `label="no"` and `exceptions="no"` to hide the label or the upcoming exceptions. It works in text widgets.
 * The Opening Hours block (`performant-opening-hours/hours`), with toggles for the label and the upcoming exceptions and a preview in the editor. No style file.
+* The if-open block (`performant-opening-hours/if-open`): content shown only while open or only while closed, picked from the visitor's clock so it stays right behind a page cache; without JavaScript neither state shows.
+* With no hours saved at all, the closed content shows once the script runs.
 * Settings → Opening Hours: add dated exceptions (a date or span, Closed or hours, a note), listed under Upcoming and Past, each with Remove.
 * The open-now label: a small deferred script (under 1 KB gzipped, no dependencies) compares the visitor's clock with the hours on the page, so the label stays right behind a page cache, and hides exceptions that have passed. It loads only on pages that show a label; without JavaScript the label keeps its neutral text.
 * The highlighted day, closing-soon, countdown and open-until options run in a second small deferred script (under 1 KB gzipped, loaded after the open-now script), plus a 53-byte style that makes today's row bold (override `.perfhours-today`). Both load only on pages that use those options; without JavaScript the label keeps its neutral text and no row is marked.
