@@ -114,12 +114,13 @@ How these were chosen: the competitors' names and the four searches run 2026-12-
 | Block, shortcode and a plain PHP function for the hours table | yes |
 | Open-now label that survives page caching | yes |
 | `openingHoursSpecification` data, readable by other plugins; optional printed JSON-LD | yes |
-| Several locations; conditional content; highlight of the current day; countdown or "closes in" text; per-day "until 17:00" text | later |
+| Several locations | later |
+| Conditional content; highlight of the current day; "closing soon", countdown and per-day "until" text | in 0.1.0, as the v0.2 rows below |
 | Imports from other hours plugins; event calendars; WooCommerce order cut-offs | later |
 
 **Not doing (v1), and why:** a holiday list (yearly upkeep and wrong in every region); closing a store (another job, a risk to orders); a Google sync (an outside service, a key to keep); widgets (blocks and shortcodes cover them); any time zone but the site's (two places to be wrong).
 
-**Scope in v0.2.** Every line below is marked **v0.2**. Everything in v0.1 stays as it is. v0.2 adds no outside connection, no dependency, no new personal data and no new option name (§9 "v0.2 design").
+**Scope in v0.2.** Every line below is marked **v0.2**. These ship in the first release, 0.1.0 (the plugin version and the readme changelog say so). Everything in v0.1 stays as it is. v0.2 adds no outside connection, no dependency, no new personal data and no new option name (§9 "v0.2 design").
 
 | Capability | In v0.2 |
 | --- | --- |
@@ -274,7 +275,7 @@ Times in examples are the site's time zone. "Now" is the moment the visitor's br
 
 No custom tables, transients, scheduled events or uploads. Dates are `Y-m-d` strings, times `HH:MM` strings; nothing is stored as a timestamp, so a change of time zone or daylight-saving rules cannot leave wrong values.
 
-**Hooks and REST:** no REST routes. Admin posts go through `admin-post.php` (`manage_options`, nonce `perfhours_save`, `perfhours_remove_exception`). Functions: `perfhours_get_hours`, `perfhours_is_open`, `perfhours_get_specification`, `perfhours_render`. Filters: `perfhours_hours` (replace the data), `perfhours_print_schema` (bool), `perfhours_label_texts` (the three texts). They are a public API (STANDARDS N7).
+**Hooks and REST:** no REST routes. Admin posts go through `admin-post.php` (`manage_options`, nonce `perfhours_save`, `perfhours_remove_exception`). Functions: `perfhours_get_hours`, `perfhours_is_open`, `perfhours_get_specification`, `perfhours_render`, and (v0.2) `perfhours_render_if`. Filters: `perfhours_hours` (replace the data), `perfhours_print_schema` (bool), `perfhours_label_texts` (the three texts). They are a public API (STANDARDS N7).
 
 **Admin UI:** one screen, Settings → Opening Hours, without JavaScript: the week (7 rows, 3 ranges each), the exception list and an add form, the three texts, the optional business address, the structured-data tick, keep data, time-zone line, Copy diagnostics. Empty state: "No exceptions yet." Errors appear on the screen with the field named. No dashboard widget, notice or admin-bar item.
 
@@ -420,7 +421,7 @@ v0.2 edge cases: a conditional wrapper inside a label's block pattern; a wrapper
 
 ## 14. Install, upgrade, deactivate, uninstall
 
-Install creates nothing but options when the owner first saves; the screen works on defaults. Upgrade: `perfhours_db_version` and idempotent migrations tested from every released version. Deactivate stops nothing because nothing runs in the background and removes no data. Uninstall removes all options unless "keep data" is ticked.
+Install creates nothing but options when the owner first saves; the screen works on defaults. Upgrade: `perfhours_db_version` and idempotent migrations tested from every released version. Deactivate removes no data and nothing runs in the background; while the plugin is inactive the block and shortcodes do not work (`docs/ROLLBACK.md`). Uninstall removes all options unless "keep data" is ticked.
 
 ## 15. Open questions
 
