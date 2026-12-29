@@ -81,6 +81,38 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'owner@example.test', $text );
 	}
 
+	public function test_every_value_matches_its_source(): void {
+		global $wpdb;
+		$store = new Store();
+		$lines = explode( "\n", Diagnostics::text() );
+
+		$this->assertContains( 'WordPress: ' . get_bloginfo( 'version' ), $lines );
+		$this->assertContains( 'PHP: ' . PHP_VERSION, $lines );
+		$this->assertContains( 'Database server: ' . $wpdb->db_version(), $lines );
+		$this->assertContains( 'Time zone: ' . wp_timezone_string(), $lines );
+		$this->assertContains( 'Time zone offset: ' . ( new \DateTimeImmutable( 'now', wp_timezone() ) )->format( 'P' ), $lines );
+		$this->assertContains( 'Exceptions: ' . $store->exceptions()->count(), $lines );
+		$this->assertContains( 'Structured data: ' . ( $store->schema_on() ? 'on' : 'off' ), $lines );
+		$origin = wp_parse_url( home_url(), PHP_URL_SCHEME ) . '://' . wp_parse_url( home_url(), PHP_URL_HOST );
+		$this->assertContains( 'Home: ' . $origin, $lines );
+		$theme = wp_get_theme();
+		$this->assertContains( 'Theme: ' . $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ), $lines );
+
+		$stored = $store->exceptions()->count();
+		$this->assertSame( 3, $stored );
+		$one = Exceptions::from_array(
+			array(
+				array(
+					'from'   => '2027-02-02',
+					'closed' => true,
+				),
+			)
+		);
+		$this->assertInstanceOf( Exceptions::class, $one );
+		$store->save_exceptions( $one );
+		$this->assertContains( 'Exceptions: 1', explode( "\n", Diagnostics::text() ) );
+	}
+
 	public function test_structured_data_is_off_when_the_filter_returns_false(): void {
 		add_filter( 'perfhours_print_schema', '__return_false' );
 		$text = Diagnostics::text();
