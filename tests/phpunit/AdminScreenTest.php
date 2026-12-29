@@ -93,16 +93,88 @@ class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'value="15"', $html );
 	}
 
-	public function test_utc_offset_line_only_without_a_city(): void {
-		update_option( 'timezone_string', '' );
-		update_option( 'gmt_offset', 5.5 );
-		$html = $this->html();
-		$this->assertStringContainsString( 'Your site uses a UTC offset (UTC+5:30)', $html );
+	/**
+	 * Time zones to print.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function cities(): array {
+		return array(
+			'Asia/Kolkata'     => array( 'Asia/Kolkata' ),
+			'America/New_York' => array( 'America/New_York' ),
+		);
+	}
 
+	/**
+	 * The zone line names the site's zone and the site's time.
+	 *
+	 * @dataProvider cities
+	 * @param string $city The site's time zone.
+	 */
+	public function test_time_zone_line_names_the_sites_zone_and_time( string $city ): void {
+		update_option( 'timezone_string', $city );
+		$before = (string) wp_date( (string) get_option( 'time_format' ) );
+		$html   = $this->html();
+		$after  = (string) wp_date( (string) get_option( 'time_format' ) );
+
+		$this->assertSame( $city, wp_timezone_string() );
+		$this->assertStringContainsString( '<strong>' . esc_html( wp_timezone_string() ) . '</strong>', $html );
+		// The minute can turn while the screen renders: the time is the value before or after.
+		$this->assertTrue(
+			str_contains( $html, '<strong>' . esc_html( $before ) . '</strong>' ) || str_contains( $html, '<strong>' . esc_html( $after ) . '</strong>' ),
+			'The printed time is the site clock at render time.'
+		);
+		$this->assertStringNotContainsString( 'UTC offset', $html );
+	}
+
+	/**
+	 * UTC offsets to print.
+	 *
+	 * @return array<string, array{0: float, 1: string}>
+	 */
+	public static function offsets(): array {
+		return array(
+			'5.5'   => array( 5.5, '+' ),
+			'-3.75' => array( -3.75, '-' ),
+		);
+	}
+
+	/**
+	 * The offset note is built from gmt_offset.
+	 *
+	 * @dataProvider offsets
+	 * @param float  $offset The site's gmt_offset.
+	 * @param string $sign   Its sign.
+	 */
+	public function test_utc_offset_note_is_built_from_gmt_offset( float $offset, string $sign ): void {
+		update_option( 'timezone_string', '' );
+		update_option( 'gmt_offset', $offset );
+		$minutes = (int) round( abs( (float) get_option( 'gmt_offset' ) ) * 60 );
+		$text    = sprintf( 'UTC%s%d:%02d', $sign, intdiv( $minutes, 60 ), $minutes % 60 );
+
+		$html = $this->html();
+		$this->assertStringContainsString( 'Your site uses a UTC offset (' . $text . ')', $html );
+		$this->assertStringContainsString( '<strong>' . $text . '</strong>', $html );
+	}
+
+	public function test_utc_offset_note_is_not_printed_for_a_city(): void {
 		update_option( 'timezone_string', 'America/Toronto' );
+		update_option( 'gmt_offset', 5.5 );
 		$html = $this->html();
 		$this->assertStringNotContainsString( 'UTC offset', $html );
 		$this->assertStringContainsString( 'America/Toronto', $html );
+	}
+
+	public function test_every_day_closed_line_follows_the_stored_week(): void {
+		$store = new \Performant\OpeningHours\Model\Store();
+		$this->assertTrue( $store->week()->is_all_closed() );
+		$this->assertStringContainsString( 'Every day is closed', $this->html() );
+
+		$week = \Performant\OpeningHours\Model\Week::from_array( array( 'wed' => array( array( '09:00', '17:00' ) ) ) );
+		$this->assertInstanceOf( \Performant\OpeningHours\Model\Week::class, $week );
+		$store->save_week( $week );
+		$this->assertFalse( $store->week()->is_all_closed() );
+		$this->assertStringNotContainsString( 'Every day is closed', $this->html() );
 	}
 
 	public function test_address_fields_and_the_help_until_the_address_is_filled(): void {
