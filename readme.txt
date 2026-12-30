@@ -1,4 +1,5 @@
 === Performant Opening Hours ===
+Contributors: performantweb
 Tags: opening hours, business hours, holiday hours, open now, schema
 Requires at least: 6.8
 Tested up to: 7.2
