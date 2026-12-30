@@ -5,7 +5,10 @@ import { ZONE, next } from './utils/site-clock';
 // QUALITY §9: what the plugin says about the site matches the site. The state is entered through the
 // settings screen; the expected values come from WordPress (/wp/v2/settings and wp_date), never typed.
 const SCREEN = 'options-general.php?page=performant-opening-hours';
-const SAVED = [ 'perfhours_week', 'perfhours_exceptions', 'timezone_string' ];
+const SAVED = [ 'perfhours_week', 'perfhours_exceptions', 'timezone_string', 'time_format' ];
+// The admin list prints ranges as typed (HH:MM, SPEC F1); the front end follows time_format (SPEC F3).
+// The front-end part sets a 12-hour format so it does not depend on the site's default.
+const FRONT_TIME_FORMAT = 'g:i a';
 const DAY = 86_400_000;
 const before: Record< string, string > = {};
 
@@ -88,7 +91,6 @@ test.describe( 'Accuracy: the screen and the front end match the site', () => {
 
 		const settings = ( await requestUtils.rest( { path: '/wp/v2/settings' } ) ) as Record< string, string >;
 		const dateFormat = settings.date_format;
-		const timeFormat = settings.time_format;
 
 		// The time-zone line.
 		await expect( page.locator( '.wrap > p strong' ).first() ).toHaveText( settings.timezone );
@@ -109,13 +111,14 @@ test.describe( 'Accuracy: the screen and the front end match the site', () => {
 		expect( diagnostics ).toContain( `Time zone: ${ settings.timezone }` );
 
 		// The front end.
+		wpCli( `option update time_format '${ FRONT_TIME_FORMAT }'` );
 		const pageId = wpCli(
 			"post create --post_type=page --post_status=publish --post_title='Accuracy page' --post_content='[performant_opening_hours]' --porcelain"
 		).trim();
 		try {
 			await page.goto( `/?page_id=${ pageId }` );
 			const range = async ( from: string, to: string ) =>
-				`${ timeText( from, timeFormat ) } – ${ timeText( to, timeFormat ) }`;
+				`${ timeText( from, FRONT_TIME_FORMAT ) } – ${ timeText( to, FRONT_TIME_FORMAT ) }`;
 			const weekdays: [ string, string ][] = [
 				[ 'Monday', await range( '09:00', '17:00' ) ],
 				[ 'Tuesday', await range( '09:00', '17:00' ) ],
