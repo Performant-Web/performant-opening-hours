@@ -66,7 +66,7 @@ Public facts, read 2026-12-25 (WordPress.org API and plugin pages; install count
 | Highlight the current day | later (needs the visitor's day; the label does not) | §7 |
 | "Almost opening or closing" message; countdown | later | §7 |
 | Widgets | not doing: the block works in widget areas of block themes, and the shortcode in text widgets | F3 |
-| Up to 3 locations | later (with Dealer Locator); v0.1 has one set of hours | §7 |
+| Up to 3 locations | later, a Pro candidate (see §7); v0.1 has one set of hours | §7 |
 | Developer API | v0.1: functions and filters | F5 |
 | Structured data | v0.1 | F5 |
 | Many translations | v0.1: all strings translatable | §11 |
@@ -82,7 +82,7 @@ Each row below was marked **later** in the table above and is written in §8 as 
 | Show content only when open, or only when closed (shortcode or block) | **v0.2** | F7 |
 | Highlight the current day | **v0.2**: the day windows are computed on the server in the site's time zone and the script compares the visitor's clock | F8 |
 | "Almost opening or closing" message; countdown | **v0.2** | F9 |
-| Up to 3 locations | **later**, not v0.2: it changes the stored data and is tied to Dealer Locator (a decision for Mike, listed in the PR that added v0.2) | §7 |
+| Up to 3 locations | **later**, a Pro candidate, not built in the free plugin for now: it changes the stored data (decided on issue #109) | §7 |
 
 ## 5. Search keywords
 
@@ -114,11 +114,13 @@ How these were chosen: the competitors' names and the four searches run 2026-12-
 | Block, shortcode and a plain PHP function for the hours table | yes |
 | Open-now label that survives page caching | yes |
 | `openingHoursSpecification` data, readable by other plugins; optional printed JSON-LD | yes |
-| Several locations | later |
+| Several locations | later: a Pro candidate (see below) |
 | Conditional content; highlight of the current day; "closing soon", countdown and per-day "until" text | in 0.1.0, as the v0.2 rows below |
-| Imports from other hours plugins; event calendars; WooCommerce order cut-offs | later |
+| Imports from other hours plugins; event calendars; WooCommerce order cut-offs | not doing (see below) |
 
-**Not doing (v1), and why:** a holiday list (yearly upkeep and wrong in every region); closing a store (another job, a risk to orders); a Google sync (an outside service, a key to keep); widgets (blocks and shortcodes cover them); any time zone but the site's (two places to be wrong).
+**Not doing (v1), and why:** a holiday list (yearly upkeep and wrong in every region); closing a store (another job, a risk to orders); a Google sync (an outside service, a key to keep); widgets (blocks and shortcodes cover them); any time zone but the site's (two places to be wrong); imports from other hours plugins (reads another plugin's data and needs a migration); event calendars (needs another plugin or an outside source, §6 rule 1); WooCommerce order cut-offs (touches the store, §6 rule 3; if wanted, a separate Pro add-on with its own SPEC).
+
+**Later, a Pro candidate: several locations.** `perfhours_week` and `perfhours_exceptions` would become per location, a data migration, so it is written only after Performant Dealer Locator's spec, as a later free version or a Pro feature. Nothing is built now. (Decided on issue #109.)
 
 **Scope in v0.2.** Every line below is marked **v0.2**. These ship in the first release, 0.1.0 (the plugin version and the readme changelog say so). Everything in v0.1 stays as it is. v0.2 adds no outside connection, no dependency, no new personal data and no new option name (§9 "v0.2 design").
 
@@ -128,7 +130,8 @@ How these were chosen: the competitors' names and the four searches run 2026-12-
 | Highlight of the current day in the hours table | **v0.2** (F8) |
 | "Closing soon" and "Opening soon" messages and a countdown ("Closes in 12 min") on the label | **v0.2** (F9) |
 | Per-day "Open until 17:00" and "Opens 09:00" text on the label | **v0.2** (F10) |
-| Several locations; imports from other hours plugins; event calendars; WooCommerce order cut-offs | **later**: not written here, each needs a decision (new data, another plugin, or the store; see §6 rule 3) |
+| Several locations | **later**, a Pro candidate: not written here (new stored data) |
+| Imports from other hours plugins; event calendars; WooCommerce order cut-offs | **not doing** (see "Not doing" above) |
 
 ## 8. User flows and acceptance criteria
 
