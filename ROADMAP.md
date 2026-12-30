@@ -15,4 +15,4 @@
 5. Components 16, 18 and 19, the conditional wrapper, block and shortcode (F7), with `conditional.spec`.
 6. The v0.2 budget rows (§10), the upgrade test from v0.1 data and the extended `ScopeTest` and `outbound.spec`. Anything in §6 Must never is tested in the same PR as the component it constrains.
 
-**Next:** feedback from the first users, then the items marked **later** in SPEC §4 and §7 (several locations, imports from other hours plugins, event calendars, WooCommerce order cut-offs; each needs a decision first), then the Pro candidates in SPEC §7 (in the Pro repo, once v0.1 ships).
+**Next:** feedback from the first users, then the Pro candidates in SPEC §7, including several locations (written after Dealer Locator's spec; imports, event calendars and WooCommerce order cut-offs are decided as not doing) (in the Pro repo, once v0.1 ships).
